@@ -82,26 +82,38 @@ turns off schedules in public repos after 60 days without repository activity an
 committed because it changes daily (~8 MB of generated JSON per refresh would bloat the repo); upstream's history keeps every
 snapshot.
 
-**Hosting.** Vercel project `ship-odditor` (team "Nich's projects", Hobby), served at `ship-odditor.vercel.app` and,
-through three project-level routes on the owner's `portfolio` project (nich.codes), at `/odditor/`: other spellings
-(`/odditer`, `/ship-odditor`, `/ship-odditer`) 308 to `/odditor/`, `/odditor` 308 to `/odditor/`, and `^/odditor/(.*)$`
-rewrites to `https://ship-odditor.vercel.app/$1`. Update the rewrite if the project is renamed. Production comes only
-from `deploy.yml` (`vercel pull`, `vercel build --prod` with `SHIP_PREBUILT=1` so `tools/vercel_build.sh` keeps the
-tested `docs/`, `vercel deploy --prebuilt --prod`; secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`).
-`vercel.json` turns off Git deploys of `main`; other branches build on Vercel (`tools/vercel_build.sh` runs
-`update_data.sh`) as previews behind Vercel Authentication (Standard Protection: everything but the production
-domains, which the nich.codes rewrite needs open). `vercel.json` also sends security headers and `no-cache` on
-`sw.js`. Cloudflare fronts nich.codes (the owner's zone, Free plan); the Cloudflare MCP can read and change it.
+**Hosting.** Vercel project `ship-odditor` (`prj_YNLkhMfF1lMMZOOmz697Q8tuOwg6`; team "Nich's projects",
+`team_jYr5tcQGe5DKy51YSCpA2b5t`, slug `nichs-projects`, Hobby), Git-connected to `NichCodes/ship-odditor`, served at
+`ship-odditor.vercel.app` and, through three project-level routes on the owner's `portfolio` project
+(`prj_AOtNkqyJ3d10YINj3iQn4mSa7K4r`, nich.codes; Vercel dashboard -> portfolio -> Routes), at `/odditor/`:
+"Odditor: other spellings" (`/odditer`, `/ship-odditor`, `/ship-odditer` and anything under them 308 to `/odditor/`),
+"Odditor: trailing slash" (`/odditor` 308 to `/odditor/`), and "Odditor: serve the app" (`^/odditor/(.*)$` rewrites to
+`https://ship-odditor.vercel.app/$1`). Update the rewrite if the project is renamed. Route changes: stage, test on the
+staging alias (`portfolio-be16bc-routes-nichs-projects.vercel.app`), then promote.
+
+Production comes only from `deploy.yml` (`vercel pull`, `vercel build --prod` with `SHIP_PREBUILT=1` so
+`tools/vercel_build.sh` keeps the tested `docs/`, `vercel deploy --prebuilt --prod`; repo secrets `VERCEL_TOKEN`,
+`VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`). `vercel.json` turns off Git deploys of `main`; other branches build on Vercel
+(`tools/vercel_build.sh` runs `update_data.sh`; Vercel's build image has Python) as previews behind Vercel
+Authentication (Standard Protection: every deployment address asks for a login except the production domains, which
+the nich.codes rewrite needs open). Vercel doesn't build a commit it has already deployed, so a branch at the same
+commit as `main` gets no preview: give it a new commit. `vercel.json` also sends security headers and `no-cache` on
+`sw.js`. Cloudflare fronts nich.codes (the owner's zone, Free plan); it passes `sw.js` through uncached
+(`cf-cache-status: MISS`, checked Dec 2026).
 **Analytics:** Vercel Web Analytics (owner, Dec 2026), loaded only on nich.codes from `/odditor/_vercel/insights/...`
 so the counts go to this project; `beforeSend` drops query and hash. Cookieless, no ids; the intro says so.
+**Tools:** Vercel CLI (logged in as nichcodes; outside the sandbox; `vercel api` reads the REST API), the Vercel MCP
+(deployments, routes), the Cloudflare MCP (the nich.codes zone), and `gh` (accounts per repo).
 
 **Releasing.** Bump `version` in `package.json` (and `package-lock.json`), add a `CHANGELOG.md` entry headed
 `## X.Y.Z (date)`, commit, tag `vX.Y.Z`, push (`git push origin main vX.Y.Z`). The footer shows the new version after
 the deploy. Pushing the tag runs `release.yml`, which creates the GitHub release "Ship Odditor X.Y.Z" with that
 changelog section as its notes (it fails if the section is missing, skips a tag that already has a release, and marks
 it latest only if it's the highest version). For a tag pushed without a release, run it from the Actions tab with the
-tag name. Commits and tags are signed with the owner's SSH key as `Nich <admin@nich.codes>` (`gpg.format ssh`,
-`commit.gpgsign`), so they're made from the owner's own terminal. Don't `git grep` across the blobless
+tag name. Commits and tags are signed with the owner's SSH key (`~/.ssh/nichcodes_ed25519`) as
+`Nich <admin@nich.codes>` (`gpg.format ssh`, `commit.gpgsign`, `.git/allowed_signers`), so they're made from the
+owner's own terminal; this folder pushes with that key too (`core.sshCommand`). Commit messages and changelog entries
+say what changed in the app, not who made it or where it's hosted (commits carry their author). Don't `git grep` across the blobless
 `vendor/egg` clone (it downloads every blob); use `git show HEAD:<path>`.
 
 `build_pwa.py` writes `index.html` (skeleton, meta, link-preview and SEO tags, CSP, service-worker registration, an

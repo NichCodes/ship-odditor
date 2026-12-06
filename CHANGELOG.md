@@ -2,7 +2,7 @@
 
 All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are UTC.
 
-## 1.5.0 (2026-12-05)
+## 1.5.0 (2026-12-06)
 
 - Renamed to **Ship Odditor**.
 - Anonymous visit counts (Vercel Web Analytics), on the live site only: no cookies and no ids, and each address is
