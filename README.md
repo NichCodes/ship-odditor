@@ -1,4 +1,4 @@
-# Ship Odditer
+# Ship Odditor
 
 [![Build and deploy](https://github.com/NichCodes/ship-odditor/actions/workflows/deploy.yml/badge.svg)](https://github.com/NichCodes/ship-odditor/actions/workflows/deploy.yml)
 [![Release](https://img.shields.io/github/v/release/NichCodes/ship-odditor)](https://github.com/NichCodes/ship-odditor/releases/latest)
@@ -10,7 +10,7 @@
 level, measured from player-logged missions. Adjusts to your Zero-G and FTL research, and simulates a launch's
 rewards.
 
-**Use it at <https://nich.codes/odditor/>.** Version 1.4.2 · [Changelog](CHANGELOG.md)
+**Use it at <https://nich.codes/odditor/>.** Version 1.5.0 · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -36,7 +36,8 @@ rewards.
 - **Always current**: the drop data refreshes daily, and installed copies update themselves.
 - **Installs as an app and works offline**, with home-screen shortcuts to the newest ships and the simulator
   (long-press the icon). Light and dark themes, phone-friendly, keyboard and screen-reader
-  accessible. No accounts, no tracking, no third-party requests: nothing leaves your device.
+  accessible. No accounts, no cookies, no third-party requests: everything runs on your device, and the only thing
+  it sends is an anonymous visit count.
 
 ## Use it
 
@@ -80,8 +81,8 @@ tools/update_data.sh      # fetch the latest drop data and build the site into d
 node tests/smoke.js       # check it
 ```
 
-The live site is built and deployed by GitHub Actions on every push and once a day, so it always has the latest
-drop data. Installed copies update themselves and keep working offline.
+The live site is built, tested, and deployed to Vercel by GitHub Actions on every push and once a day, so it
+always has the latest drop data. Other branches get private Vercel previews. Installed copies update themselves and keep working offline.
 
 ## License
 

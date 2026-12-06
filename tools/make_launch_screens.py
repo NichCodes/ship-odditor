@@ -1,4 +1,4 @@
-"""iOS launch screens for Ship Odditer installed to the home screen: the app icon's nested eggs, centred on the dark
+"""iOS launch screens for Ship Odditor installed to the home screen: the app icon's nested eggs, centred on the dark
 page background. Without them iOS shows a white screen while the app starts. iOS picks the image whose size matches the
 device exactly, so there's one per screen size (iPads also in landscape).
 

@@ -1,7 +1,7 @@
 """Print the inline SVG logo used next to the page title (three nested eggs filled with the page's
 --rare / --epic / --legend colour tokens, so it follows the light/dark theme by itself).
 
-Usage:  python3 tools/make_logo_svg.py > /tmp/logo.svg   then paste it over the <svg class="logo"> in app/ship-odditer.html
+Usage:  python3 tools/make_logo_svg.py > /tmp/logo.svg   then paste it over the <svg class="logo"> in app/ship-odditor.html
 """
 import json, math, os
 sh = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "egg_shape.json")))

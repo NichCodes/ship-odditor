@@ -24,6 +24,9 @@ venv/
 .idea/
 *.swp
 
+# Vercel CLI (vercel pull / vercel build)
+.vercel/
+
 # Claude Code per-user settings
 .claude/settings.local.json
 

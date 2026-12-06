@@ -13,7 +13,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !ignore(m.text()) && errs.push(m.text()));
     await p.goto(srv.url); await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0, null, { timeout: 15000 });
     check(errs.length === 0, `${name}: no script errors ${errs.join(' | ')}`);
-    check(await p.title() === 'Ship Odditer: Egg Inc. Mission Drop Calculator', `${name}: title is "Ship Odditer: Egg Inc. Mission Drop Calculator"`);
+    check(await p.title() === 'Ship Odditor: Egg Inc. Mission Drop Calculator', `${name}: title is "Ship Odditor: Egg Inc. Mission Drop Calculator"`);
     const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     check(w[0] <= w[1], `${name}: no sideways scroll (${w[0]} <= ${w[1]})`);
     // Sliders, stars and relaunch still work
@@ -156,7 +156,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await p.goto(srv.url); await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0);
     const how = await p.evaluate(() => !document.getElementById('install').hidden && !document.getElementById('install-link').hidden && document.getElementById('install-how').textContent);
     check(!!how && re.test(how), `${name}: install panel shows the right steps (${how})`);
-    check(await p.$eval('#h-install', e => e.textContent) === `Install Ship Odditer on ${where}`, `${name}: install panel names the device`);
+    check(await p.$eval('#h-install', e => e.textContent) === `Install Ship Odditor on ${where}`, `${name}: install panel names the device`);
     await p.click('#install-x'); await p.reload(); await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0);
     check(await p.evaluate(() => document.getElementById('install').hidden), `${name}: dismissed install panel stays hidden after reload`);
     await p.click('#install-link');
@@ -245,6 +245,33 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(errs.length === 0, `links and sharing: no script errors ${errs.join(' | ')}`);
     await ctx.close();
   }
+  // Visit counts: Vercel Web Analytics loads only on nich.codes, from the app's own folder, and sends each address
+  // without its query or hash. The build is served here as https://nich.codes/odditor/ by routing; the analytics
+  // script is a stub that reports what the page set up.
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }); const p = await ctx.newPage(); const errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    const asked = [];
+    await ctx.route('https://nich.codes/**', async r => {
+      const u = new URL(r.request().url());
+      if (u.pathname.startsWith('/odditor/_vercel/')) {
+        asked.push(u.pathname);
+        return r.fulfill({ contentType: 'text/javascript', body: 'window.__va = { endpoint: document.currentScript.dataset.endpoint, '
+          + 'sent: window.vaq.find(a => a[0] === "beforeSend")[1]({ type: "pageview", url: location.origin + "/odditor/?x=1#a2" }) };' });
+      }
+      if (!u.pathname.startsWith('/odditor/')) return r.fulfill({ status: 404, body: '' });
+      const rsp = await fetch(srv.url + u.pathname.slice('/odditor/'.length));
+      return r.fulfill({ status: rsp.status, contentType: rsp.headers.get('content-type') || 'application/octet-stream', body: Buffer.from(await rsp.arrayBuffer()) });
+    });
+    await p.goto('https://nich.codes/odditor/'); await p.waitForFunction(() => window.__va, null, { timeout: 15000 });
+    const va = await p.evaluate(() => window.__va);
+    check(JSON.stringify(asked) === '["/odditor/_vercel/insights/script.js"]' && va.endpoint === '/odditor/_vercel/insights' && va.sent.url === 'https://nich.codes/odditor/',
+      `on nich.codes, visit counts load from the app's folder and drop query and hash ${JSON.stringify([asked, va])}`);
+    check(errs.length === 0, `on nich.codes: no script errors ${errs.join(' | ')}`);
+    const local = await ctx.newPage(); await local.goto(srv.url); await local.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0, null, { timeout: 15000 });
+    check(await local.evaluate(() => typeof window.va === 'undefined' && !document.querySelector('script[src*="_vercel"]')), 'elsewhere, no visit counts are loaded');
+    await ctx.close();
+  }
   // Phones: both buttons use the share sheet (stubbed: headless Chromium has none); a relaunch that brings a legendary
   // buzzes once; installed, the app asks to keep its storage
   {
@@ -308,7 +335,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
   // copy of docs/ so it can "deploy".
   {
     const fs = require('fs'), os = require('os'), path = require('path');
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'odditer-update-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'odditor-update-'));
     fs.cpSync(path.join(__dirname, '..', 'docs'), dir, { recursive: true });
     const log = [], srv2 = await serve(dir, log), ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage();
     await p.goto(srv2.url); await p.waitForFunction(() => navigator.serviceWorker.controller && document.querySelectorAll('#tiers tbody tr').length > 0, null, { timeout: 15000 });
@@ -340,8 +367,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const notes = await p.evaluate(() => [{ ver: APP_VERSION, data: DATA.dataUpdated }, { ver: '0.0.1', data: DATA.dataUpdated },
       { ver: APP_VERSION, data: '2000-01-01' }, { ver: '0.0.1', data: '2000-01-01' }, { y: 0 }].map(updateText));
     const v = await p.evaluate(() => APP_VERSION);
-    check(JSON.stringify(notes) === JSON.stringify(['Ship Odditer updated', `Ship Odditer updated to ${v}`, 'New drop data from 2 Jan 2030',
-      `Ship Odditer updated to ${v} · new drop data from 2 Jan 2030`, `Ship Odditer updated to ${v} · new drop data from 2 Jan 2030`]), `the update note says what changed ${JSON.stringify(notes)}`);
+    check(JSON.stringify(notes) === JSON.stringify(['Ship Odditor updated', `Ship Odditor updated to ${v}`, 'New drop data from 2 Jan 2030',
+      `Ship Odditor updated to ${v} · new drop data from 2 Jan 2030`, `Ship Odditor updated to ${v} · new drop data from 2 Jan 2030`]), `the update note says what changed ${JSON.stringify(notes)}`);
     await p.waitForFunction(() => document.getElementById('update-note').hidden, null, { timeout: 10000 });
     const stayed = Date.now() - shownAt;
     check(stayed >= 3000, `the update note stays at least 3 s (${stayed} ms)`);

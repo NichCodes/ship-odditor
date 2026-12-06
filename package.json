@@ -1,8 +1,8 @@
 {
-  "name": "ship-odditer",
-  "version": "1.4.2",
+  "name": "ship-odditor",
+  "version": "1.5.0",
   "private": true,
-  "description": "Ship Odditer: Egg Inc. mission drop calculator (build tooling and tests)",
+  "description": "Ship Odditor: Egg Inc. mission drop calculator (build tooling and tests)",
   "homepage": "https://nich.codes/odditor/",
   "repository": {
     "type": "git",

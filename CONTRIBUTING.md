@@ -1,4 +1,4 @@
-# Contributing to Ship Odditer
+# Contributing to Ship Odditor
 
 Thanks for helping. Read [CLAUDE.md](CLAUDE.md) first: it explains the formulas, the data format, how the
 page is built, and which design decisions are settled.
@@ -13,7 +13,7 @@ page is built, and which design decisions are settled.
 
 ## Making changes
 
-- **UI and logic** live in one file: `app/ship-odditer.html` (CSS, HTML, and JS together). `tools/build_pwa.py`
+- **UI and logic** live in one file: `app/ship-odditor.html` (CSS, HTML, and JS together). `tools/build_pwa.py`
   wraps it into the site in `docs/`.
 - **No third-party requests.** Data, images, icons, and fonts all ship as files next to the page, so the app works
   offline and nothing leaves the visitor's device. The page has a Content Security Policy that only allows the

@@ -1,16 +1,16 @@
-"""Package app/ship-odditer.html as an installable, offline-capable PWA in docs/ (deployed by
-.github/workflows/deploy.yml).
+"""Package app/ship-odditor.html as an installable, offline-capable PWA in docs/ (deployed to Vercel by
+.github/workflows/deploy.yml, and served at https://nich.codes/odditor/).
 
 Usage:  python3 tools/build_pwa.py
 Output: docs/  index.html, manifest.webmanifest, sw.js, version.json, sitemap.xml, data.json, targeted/*.json,
                icons/*.webp, app-icons/*.png, fonts/*, launch/*.png, screenshots/*.png
                (docs/ is generated and not tracked by git)
-Re-run after editing app/ship-odditer.html, app/data.json, or the icons (tools/update_data.sh runs it for you).
+Re-run after editing app/ship-odditor.html, app/data.json, or the icons (tools/update_data.sh runs it for you).
 The service-worker cache version is a hash of every file, so installed copies pick up a new build by themselves.
 """
 import base64, datetime, hashlib, json, os, re, shutil, struct, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
-SRC = os.path.join(ROOT, "app", "ship-odditer.html")
+SRC = os.path.join(ROOT, "app", "ship-odditor.html")
 SITE = os.path.join(ROOT, "app")
 OUT = os.path.join(ROOT, "docs")
 os.makedirs(OUT, exist_ok=True)
@@ -20,20 +20,20 @@ page = open(SRC, encoding="utf-8").read()
 cut = page.index("</style>") + len("</style>")
 head_part, body_part = page[:cut], page[cut:]
 
-# app/ship-odditer.html is the page body (styles, markup, script); the build wraps it in the document skeleton.
+# app/ship-odditor.html is the page body (styles, markup, script); the build wraps it in the document skeleton.
 skeleton_css = """<style>
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0} img{max-width:100%} [hidden]{display:none!important}
 </style>"""
 # Rich link previews (iMessage, Discord, Slack, social sites) need absolute URLs, so they point at the live site
 SITE_URL = "https://nich.codes/odditor/"
-SHARE_TITLE = "Ship Odditer: Egg Inc. Mission Drop Calculator"
+SHARE_TITLE = "Ship Odditor: Egg Inc. Mission Drop Calculator"
 SHARE_DESC = ("Drop odds for every Egg, Inc. ship, mission length, target, and star level, measured from player-logged "
               "missions. Adjusts to your research, simulates rewards, and works offline.")
 # Structured data (schema.org) so search engines know this is a free web app about Egg, Inc.
 STRUCTURED = {
     "@context": "https://schema.org", "@type": "WebApplication",
-    "name": "Ship Odditer", "alternateName": "Egg Inc. Mission Drop Calculator",
+    "name": "Ship Odditor", "alternateName": "Egg Inc. Mission Drop Calculator",
     "url": SITE_URL, "description": SHARE_DESC, "image": SITE_URL + "app-icons/icon-512.png",
     "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript",
     "inLanguage": "en", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
@@ -51,11 +51,11 @@ pwa_head = """<meta name="description" content="%(desc)s">
 <link rel="apple-touch-icon" href="app-icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ship Odditer">
+<meta name="apple-mobile-web-app-title" content="Ship Odditor">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="canonical" href="%(url)s">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Ship Odditer">
+<meta property="og:site_name" content="Ship Odditor">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
 <meta property="og:url" content="%(url)s">
@@ -63,12 +63,12 @@ pwa_head = """<meta name="description" content="%(desc)s">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Ship Odditer app icon: three nested eggs in blue, purple, and orange">
+<meta property="og:image:alt" content="Ship Odditor app icon: three nested eggs in blue, purple, and orange">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="%(title)s">
 <meta name="twitter:description" content="%(desc)s">
 <meta name="twitter:image" content="%(url)sapp-icons/icon-512.png">
-<meta name="application-name" content="Ship Odditer">
+<meta name="application-name" content="Ship Odditor">
 <meta name="author" content="NichCodes">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <script type="application/ld+json">%(ld)s</script>""" % {"url": SITE_URL, "title": SHARE_TITLE, "desc": SHARE_DESC, "ld": json.dumps(STRUCTURED, separators=(",", ":"))}
@@ -97,7 +97,7 @@ body_part = re.sub(r"<script>(.*?)</script>", lambda m: "<script>" + minified(m[
 html = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         + pwa_head + "\n" + skeleton_css + "\n" + head_part + "\n</head>\n<body>" + body_part + "\n</body>\n</html>\n")
-# Content Security Policy (a meta tag). Everything comes from this site;
+# Content Security Policy (a meta tag, since it needs this build's script hashes; vercel.json adds a few header-only rules). Everything comes from this site;
 # the inline scripts are allowed by their hashes, so nothing injected could run. Inline style attributes stay
 # allowed (the page builds some markup with style="").
 hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m.encode("utf-8")).digest()).decode()
@@ -154,8 +154,8 @@ screenshots = [{"src": "screenshots/" + s["file"], "sizes": "%dx%d" % png_size(o
                for s in (json.load(open(shots)) if os.path.exists(shots) else [])]
 
 manifest = {
-    "name": "Ship Odditer",
-    "short_name": "Ship Odditer",
+    "name": "Ship Odditor",
+    "short_name": "Ship Odditor",
     "description": SHARE_DESC,
     "id": "./",
     "start_url": "./",
@@ -197,9 +197,9 @@ open(os.path.join(OUT, "version.json"), "w").write(json.dumps({
     "app": APP_VERSION, "build": version, "data": data_date,
     "commit": os.environ.get("GITHUB_SHA", ""), "upstream": os.environ.get("UPSTREAM_COMMIT", ""),
 }, indent=2) + "\n")
-sw = """/* Ship Odditer service worker. Generated by build_pwa.py; version changes whenever any file changes. */
+sw = """/* Ship Odditor service worker. Generated by build_pwa.py; version changes whenever any file changes. */
 const VERSION = "%s";
-const CACHE = "ship-odditer-" + VERSION;
+const CACHE = "ship-odditor-" + VERSION;
 const PRECACHE = %s;  // file: first 16 hex digits of its SHA-256
 const HASHES = "sw-hashes.json";  // each cache also keeps the PRECACHE it was built from
 
@@ -215,7 +215,7 @@ self.addEventListener("install", e => {
     const cache = await caches.open(CACHE);
     // Earlier caches with the hashes they were built from (an older build's cache has none: its files are hashed)
     const old = await Promise.all((await caches.keys())
-      .filter(k => (k.startsWith("ship-odditer-") || k.startsWith("drop-odds-")) && k !== CACHE)
+      .filter(k => k.startsWith("ship-odditor-") && k !== CACHE)
       .map(async k => { const c = await caches.open(k), m = await c.match(HASHES); return [c, m ? await m.json().catch(() => null) : null]; }));
     const downloads = {};  // by hash, so identical files ("./" and index.html) download once
     await Promise.all(Object.entries(PRECACHE).map(async ([url, want]) => {
@@ -238,7 +238,7 @@ self.addEventListener("install", e => {
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => (k.startsWith("ship-odditer-") || k.startsWith("drop-odds-")) && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("ship-odditor-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {

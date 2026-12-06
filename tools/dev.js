@@ -86,7 +86,7 @@ server.once('listening', () => {
 // Icons and fonts change only with tools/update_data.sh, which rebuilds docs/ itself; restart to pick them up.
 let timer = 0;
 const changed = why => { clearTimeout(timer); timer = setTimeout(() => build(why), 120); };
-for (const f of ['app/ship-odditer.html', 'app/data.json', 'tools/build_pwa.py'])
+for (const f of ['app/ship-odditor.html', 'app/data.json', 'tools/build_pwa.py'])
   fs.watchFile(path.join(ROOT, f), { interval: 250 }, (now, before) => { if (now.mtimeMs !== before.mtimeMs) changed(f); });
 
 listen();

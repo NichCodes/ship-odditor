@@ -47,4 +47,4 @@ jobs:
           # Mark it latest only if it's the highest version tag (a fix to an older line shouldn't take that spot)
           highest=$(git ls-remote --tags origin 'v*.*.*' | sed -n 's#.*refs/tags/\(v[0-9.]*\)$#\1#p' | sort -V | tail -1)
           latest=$([ "$TAG" = "$highest" ] && echo true || echo false)
-          gh release create "$TAG" --title "Ship Odditer $version" --notes-file notes.md --verify-tag --latest="$latest"
+          gh release create "$TAG" --title "Ship Odditor $version" --notes-file notes.md --verify-tag --latest="$latest"

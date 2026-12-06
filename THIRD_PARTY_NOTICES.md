@@ -1,6 +1,6 @@
 # Third-party notices
 
-The [MIT license](LICENSE) covers this project's own code: `app/ship-odditer.html`, `tools/`, `tests/`,
+The [MIT license](LICENSE) covers this project's own code: `app/ship-odditor.html`, `tools/`, `tests/`,
 `.github/`, and the generated app icons. The following material is included under its own terms.
 
 ## 1. Drop data, mission parameters, and item data
@@ -16,10 +16,10 @@ carpetsage/egg is distributed under the MIT License
 ## 2. Item and ship images
 
 `app/icons/` (and the published site), from [carpetsage/eggincassets](https://github.com/carpetsage/eggincassets).
-They are artwork from the game Egg, Inc., © Auxbrain Inc., used here in a non-commercial fan tool. Ship Odditer
+They are artwork from the game Egg, Inc., © Auxbrain Inc., used here in a non-commercial fan tool. Ship Odditor
 is not affiliated with or endorsed by Auxbrain.
 
-## 3. Icons embedded in `app/ship-odditer.html`
+## 3. Icons embedded in `app/ship-odditor.html`
 
 Theme, install-step, warning, crosshair, and similar glyphs, from [Lucide](https://github.com/lucide-icons/lucide),
 ISC License:

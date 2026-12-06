@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draw the few symbols the page uses that Atkinson Hyperlegible and Chakra Petch don't have (★ → ≥ ≈ ᴇ), as a
-tiny font in two weights: app/fonts/odditer-symbols-400.woff2 and -700.woff2.
+tiny font in two weights: app/fonts/odditor-symbols-400.woff2 and -700.woff2.
 
 Without it each device draws these from whatever system font has them, so "8★" or "0★ → 8★" looks different on
 a Mac, an iPhone, Windows, and Android. The glyphs use Atkinson Hyperlegible's metrics (1000 units per em,
@@ -119,12 +119,12 @@ def build(weight, t):
     fb.setupHorizontalMetrics(metrics)
     fb.setupHorizontalHeader(ascent=ASC, descent=DESC)
     style = "Bold" if weight == 700 else "Regular"
-    fb.setupNameTable({"familyName": "Odditer Symbols", "styleName": style})
+    fb.setupNameTable({"familyName": "Odditor Symbols", "styleName": style})
     fb.setupOS2(sTypoAscender=ASC, sTypoDescender=DESC, usWinAscent=ASC, usWinDescent=-DESC,
                 sxHeight=XH, sCapHeight=CAP, usWeightClass=weight, fsSelection=0x20 if weight == 700 else 0x40)
     fb.setupPost()
     fb.font.flavor = "woff2"
-    path = os.path.join(OUT, f"odditer-symbols-{weight}.woff2")
+    path = os.path.join(OUT, f"odditor-symbols-{weight}.woff2")
     fb.save(path)
     print(path, os.path.getsize(path), "bytes")
 

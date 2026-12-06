@@ -1,4 +1,4 @@
-"""App icons for Ship Odditer: the game's egg silhouette (fitted from egg_edible.png, see fit_egg.py) as concentric
+"""App icons for Ship Odditor: the game's egg silhouette (fitted from egg_edible.png, see fit_egg.py) as concentric
 egg-shaped rings in the rarity colours, blue outside, then purple, then orange, on the page background.
 Dark and light variants use each theme's own background and rarity colours.
 

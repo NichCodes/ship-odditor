@@ -1,6 +1,12 @@
 # Changelog
 
-All notable changes to Ship Odditer. Dates are UTC.
+All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are UTC.
+
+## 1.5.0 (2026-12-05)
+
+- Renamed to **Ship Odditor**.
+- Anonymous visit counts (Vercel Web Analytics), on the live site only: no cookies and no ids, and each address is
+  sent without its share code.
 
 ## 1.4.2 (2026-11-06)
 
@@ -75,7 +81,7 @@ A better fit on phones, and consistent text everywhere.
 
 ## 1.0.0 (2026-11-01)
 
-First public release, at <https://nich.codes/odditor/>.
+First public release.
 
 ### Drop odds
 
