@@ -2545,7 +2545,7 @@ fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.js
   DATA = d;
   // The footer's date comes from the data itself, so it can't fall out of step
   const when = new Date(d.dataUpdated + "T00:00:00");
-  if (!isNaN(when)) $("data-date").textContent = when.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  if (!isNaN(when)) $("data-date").textContent = when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });  // "Dec 6, 2026"
   const view = consumeLink();
   wire(); render(); restorePlace(); goView(view);
   (window.requestIdleCallback || (f => setTimeout(f, 300)))(preloadIcons);

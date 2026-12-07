@@ -434,19 +434,19 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await p.waitForTimeout(600);
     const after = await p.evaluate(() => [document.getElementById('data-date').textContent, document.getElementById('update-note').textContent,
       document.querySelector('#tiers section.tier[data-t="3"]').getBoundingClientRect().top]);
-    check(shown && /2 Jan 2030/.test(after[0]) && after[1] === 'New drop data from 2 Jan 2030', `a new deploy reloads by itself and says what changed ${JSON.stringify(after.slice(0, 2))}`);
+    check(shown && /Jan 2, 2030/.test(after[0]) && after[1] === 'New drop data from Jan 2, 2030', `a new deploy reloads by itself and says what changed ${JSON.stringify(after.slice(0, 2))}`);
     check(Math.abs(after[2] - before) < 40, `the reload keeps your place (tier 3 at ${Math.round(before)} → ${Math.round(after[2])} px)`);
     // The note names a new version, new data, both, or neither; an older page's save (no version) gets both
     const notes = await p.evaluate(() => [{ ver: APP_VERSION, data: DATA.dataUpdated }, { ver: '0.0.1', data: DATA.dataUpdated },
       { ver: APP_VERSION, data: '2000-01-01' }, { ver: '0.0.1', data: '2000-01-01' }, { y: 0 }].map(updateText));
     const v = await p.evaluate(() => APP_VERSION);
-    check(JSON.stringify(notes) === JSON.stringify(['Ship Odditor updated', `Ship Odditor updated to ${v}`, 'New drop data from 2 Jan 2030',
-      `Ship Odditor updated to ${v} · new drop data from 2 Jan 2030`, `Ship Odditor updated to ${v} · new drop data from 2 Jan 2030`]), `the update note says what changed ${JSON.stringify(notes)}`);
+    check(JSON.stringify(notes) === JSON.stringify(['Ship Odditor updated', `Ship Odditor updated to ${v}`, 'New drop data from Jan 2, 2030',
+      `Ship Odditor updated to ${v} · new drop data from Jan 2, 2030`, `Ship Odditor updated to ${v} · new drop data from Jan 2, 2030`]), `the update note says what changed ${JSON.stringify(notes)}`);
     await p.waitForFunction(() => document.getElementById('update-note').hidden, null, { timeout: 10000 });
     const stayed = Date.now() - shownAt;
     check(stayed >= 3000, `the update note stays at least 3 s (${stayed} ms)`);
     await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(1500);
-    check(/2 Jan 2030/.test(await p.$eval('#data-date', e => e.textContent).catch(() => '')) && await p.evaluate(() => document.querySelectorAll('#tiers tbody tr').length > 0), 'the updated version works offline');
+    check(/Jan 2, 2030/.test(await p.$eval('#data-date', e => e.textContent).catch(() => '')) && await p.evaluate(() => document.querySelectorAll('#tiers tbody tr').length > 0), 'the updated version works offline');
     // Another deploy takes over while the page is open. Picking a target before the quiet reload needs a targeted
     // file, which would come from the new version, so the page reloads into it at once, keeping the target.
     await ctx.setOffline(false);
@@ -461,7 +461,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await p.evaluate(() => { scrollTo(0, 0); document.querySelector('#tgt-dd .dd-btn').click(); });
     await p.click('#tgt-dd li:has-text("Book of Basan")');
     const kept = await reloaded2 && await p.waitForFunction(() => curTgt === '10', null, { timeout: 10000 }).then(() => true, () => false);
-    check(kept && /3 Jan 2030/.test(await p.$eval('#data-date', e => e.textContent)), 'a target picked after an update reloads into the new version, keeping the target');
+    check(kept && /Jan 3, 2030/.test(await p.$eval('#data-date', e => e.textContent)), 'a target picked after an update reloads into the new version, keeping the target');
     await ctx.close(); srv2.close(); fs.rmSync(dir, { recursive: true, force: true });
   }
   await b.close(); srv.close();

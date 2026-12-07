@@ -7,6 +7,19 @@ All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are
 - Renamed to **Ship Odditor**.
 - Anonymous visit counts (Vercel Web Analytics), on the live site only: no cookies and no ids, and each address is
   sent without its share code.
+- On phones, the settings fit without cutting anything off, even at 320 px: Length and Stars share a row, and Stars is
+  a − / + stepper (tap the number to jump to any level).
+- An × clears the target.
+- The folded settings bar stays on one line, with full labels wherever there's room (on a phone held sideways, for
+  one).
+- Tables that scroll sideways fade at the edge while there's more to see.
+- Settings and Relaunch give a light haptic tap on iPhone and Android.
+- The floating Relaunch moves as one button between the page and the corner, and no longer flickers if you scroll
+  while it moves.
+- The credits at the foot of the page have their own box, and dates read month first.
+- Fixed on iPhone: icons blinking when a setting changed or after a relaunch, dropdowns shorter than the buttons beside
+  them, and the double capacity tooltip closing as soon as it opened.
+- Fixed: the desktop toolbar wrapping onto a second line when a target was set.
 
 ## 1.4.2 (2026-11-06)
 
