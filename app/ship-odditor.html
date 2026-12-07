@@ -121,7 +121,7 @@ h2{font-size:var(--fs-h2);font-weight:600}
 @keyframes ship-in{from{transform:translate(-40px,-24px) scale(.85);opacity:0}}
 .hero .stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:var(--fs-text);opacity:.92;margin-top:4px}
 .hero .stats b{font-variant-numeric:tabular-nums}
-.hero .stats .dim{color:inherit;opacity:.7}
+.hero .stats .dim{color:inherit;opacity:.7;white-space:nowrap}  /* "(+50%)" moves to the next line whole */
 .card-foot{padding:10px 16px;font-size:var(--fs-text);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 22px;border-top:1px solid var(--line)}
 .card-foot:first-of-type{border-top:0}
 .card-foot b{color:var(--fg);font-variant-numeric:tabular-nums}
@@ -203,7 +203,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tb-pill.off{opacity:.5}
 .tb-pill .pl-l{display:inline-block;overflow:hidden;text-overflow:ellipsis;max-width:11em}
 .tb-pill .pl-s{display:none}
-@media (max-width:600px){
+@media (max-width:600px), (max-height:520px){  /* short landscape screens too, so the summary keeps to one line */
   .tb-pills{gap:3px} .tb-pill{padding:0 6px}
   .tb-pill .pl-l{display:none} .tb-pill .pl-s{display:inline}
   .tb-pill.ico{padding:0 5px}  /* icon only */
@@ -214,6 +214,7 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
 @media (pointer:coarse){
   .seg button{min-height:40px;padding:8px 13px}
   .dd-btn{min-height:42px}
+  .dcap-btn{width:42px;height:42px}  /* as tall as the Target dropdown beside it */
   .dd-list li{min-height:44px}
   .tb-slider input[type=range]{height:32px;--tw:22px}
   .linkbtn{min-height:40px;padding:8px 14px}
@@ -233,11 +234,15 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
   .controls.open .tb-toggle{border-radius:8px 8px 0 0;border-bottom:1px dashed var(--line)}
   .controls.open .tb-mission{background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:10px 10px 12px;
     box-shadow:0 12px 24px -14px rgba(0,0,0,.4);animation:drawer-in .18s ease-out}
-  .tb-mission{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 12px;padding-bottom:0;border-bottom:0}
-  .tb-mission > *{grid-column:span 6}
-  #ship-group{grid-column:span 4} #len-group{grid-column:span 2}
-  .tb-mission > .tb-compact{grid-column:span 2}
-  .tb-mission:has(#rar-dd-group[hidden]) > .tb-compact{grid-column:span 3}
+  /* Two columns, so every value fits without an ellipsis even at 320px: Ship; Length and Stars; Target and the
+     event toggle; Items and Rarity (Items alone when there's no rarity to pick); then one row per slider */
+  .tb-mission{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding-bottom:0;border-bottom:0}
+  .tb-mission > *{grid-column:1 / -1}
+  #len-group,.tb-mission > .tb-compact{grid-column:span 1}
+  .tb-mission:has(#rar-dd-group[hidden]) > #cats-dd-group{grid-column:1 / -1}
+  /* The folded summary stays one line: pills that don't fit fade out at the edge (the open drawer shows them all) */
+  .tb-pills{flex-wrap:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 18px), transparent);mask-image:linear-gradient(90deg, #000 calc(100% - 18px), transparent)}
+  .tb-pill{flex:none}
   .tb-mission > .group,.tgt-pair > .group{display:grid;gap:2px;min-width:0}
   .tgt-pair{display:flex;align-items:flex-end;gap:8px;min-width:0}
   .tgt-pair > .group{flex:1}
@@ -254,7 +259,9 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
 }
 /* Short landscape screens have the width: three dropdowns or sliders to a row */
 @media (max-height:520px) and (min-width:600px){
-  #ship-group,#len-group,.tb-mission > *{grid-column:span 2}
+  .tb-mission{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 12px}
+  #len-group,.tb-mission > *,.tb-mission > .tb-compact{grid-column:span 2}
+  .tb-mission:has(#rar-dd-group[hidden]) > #cats-dd-group{grid-column:span 4}
 }
 .theme-btn:focus-visible,.linkbtn:focus-visible,.tb-toggle:focus-visible,.dcap-btn:focus-visible,input[type=range]:focus-visible,.dd-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
@@ -312,6 +319,11 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
 .pin{position:sticky;top:calc(env(safe-area-inset-top, 0px) + var(--pin-top, 0px) - var(--band-off, 0px));height:0;z-index:2}
 .tier:has(thead tr.band) .pin{--band-off:var(--band, 0px)}
 .pin > .scroll{overflow:hidden;transform:translateY(var(--band-off, 0px))}
+/* "More to the right": a fade pinned to the table's right edge (sticky inside the scroll box), while it has more */
+.tier .scroll{display:flex}
+.tier .scroll > .more{position:sticky;right:0;z-index:2;flex:none;width:24px;margin-left:-24px;pointer-events:none;opacity:0;transition:opacity .15s ease;
+  background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 92%, transparent))}
+#tiers.wide .tier .scroll:not(.end) > .more{opacity:1}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 /* Tier tables share one column plan (a <colgroup> from render) with fixed layout, so every tier's columns line
    up and long names wrap instead of widening a table. Only the item column flexes, down to --name-w (narrower
@@ -404,7 +416,8 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 .reward{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
 .reward-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 20px}
 .reward-sub{margin:4px 0 0;color:var(--muted);font-size:var(--fs-text);max-width:72ch}
-.reroll-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px}
+.reroll-box{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:flex-end;gap:10px}  /* stretch: Share and Relaunch the same height */
+#reroll{box-shadow:0 0 0 3px var(--surface),0 6px 16px rgba(0,0,0,.22)}  /* in the card: its ring is the card's color (the floating copy's is the page's) */
 /* Share the haul as a picture (or save it, where there's no share sheet) */
 .haul-btn{display:inline-flex;align-items:center;gap:6px}
 .haul-btn svg{width:16px;height:16px;flex:none}
@@ -604,6 +617,14 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
           <ul class="dd-list" role="listbox" tabindex="0" aria-labelledby="len-label" hidden></ul>
         </div>
       </div>
+      <!-- The table options as dropdowns, for the compact toolbar (the button rows below are hidden there). Stars sits
+           beside Length there, Items and Rarity after Target. -->
+      <div class="group tb-compact"><span class="label" id="stars-dd-label">Stars</span>
+        <div class="dd" id="stars-dd" data-label="Stars">
+          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="stars-dd-label"><span class="dd-val"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <ul class="dd-list" role="listbox" tabindex="0" aria-labelledby="stars-dd-label" hidden></ul>
+        </div>
+      </div>
       <!-- Target and the capacity event toggle: separate items in the wide toolbar, one row in the compact one -->
       <div class="tgt-pair">
       <div class="group" id="tgt-group"><span class="label" id="tgt-label">Target</span>
@@ -614,14 +635,7 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
       </div>
       <button type="button" class="dcap-btn" id="dcap" aria-pressed="false" aria-label="Capacity event: off" data-x="1"><img src="icons/icon_afx_chest_2.webp" alt="" width="26" height="26"></button>
       </div>
-      <!-- The table options as dropdowns, for the compact toolbar (the button rows below are hidden there) -->
-      <div class="group tb-compact"><span class="label" id="stars-dd-label">Stars</span>
-        <div class="dd" id="stars-dd" data-label="Stars">
-          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="stars-dd-label"><span class="dd-val"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <ul class="dd-list" role="listbox" tabindex="0" aria-labelledby="stars-dd-label" hidden></ul>
-        </div>
-      </div>
-      <div class="group tb-compact"><span class="label" id="cats-dd-label">Items</span>
+      <div class="group tb-compact" id="cats-dd-group"><span class="label" id="cats-dd-label">Items</span>
         <div class="dd" id="cats-dd" data-label="Items">
           <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="cats-dd-label"><span class="dd-val"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <ul class="dd-list" role="listbox" tabindex="0" aria-labelledby="cats-dd-label" hidden></ul>
@@ -701,7 +715,7 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
     <h2 id="h-notes">Nerd Stuff</h2>
     <ul>
       <li>Drop shares come from player-logged missions (mixed research levels) and are assumed not to depend on capacity.</li>
-      <li><b>Per launch</b>: average copies of the item, in the shown rarity, from one launch (its share of logged drops × capacity). <b>P(≥1)</b>: the chance one launch returns at least one; each of the <i>capacity</i> items is drawn independently, so it's 1 − (1 − share)<sup>capacity</sup>. <b><span class="odds-txt">50</span>% in</b>: launches for a <span class="odds-txt">50</span>% chance of at least one. Set the odds with the Odds slider.</li>
+      <li><b>Per launch</b>: average copies of the item, in the shown rarity, from one launch (its share of logged drops × capacity). <b>P(≥1)</b>: the chance one launch returns at least one; each of the <i>capacity</i> items is drawn independently, so it's <span class="nw">1 − (1 − share)<sup>capacity</sup></span>. <b><span class="odds-txt">50</span>% in</b>: launches for a <span class="odds-txt">50</span>% chance of at least one. Set the odds with the Odds slider.</li>
       <li><span class="t-rare">Rare</span>, <span class="t-epic">epic</span>, and <span class="t-legend">legendary</span> versions have stone slots. Stones, fragments, and ingredients only come in common.</li>
       <li>Tier summaries: "All in one launch" is the chance one launch has every listed item. "At <span class="odds-txt">50</span>% odds: all in …" is the launches needed to have seen them all at your odds; the rarest item dominates it. "… target in …" does the same for the target's item, or says when it doesn't drop there.</li>
       <li>The strip shows P(≥1) at each star level; the outlined cell is the selected level.</li>
@@ -1391,11 +1405,14 @@ function wire(){
   // (scroll doesn't bubble, so capture it)
   $("tiers").addEventListener("scroll", e => {
     const sc = e.target; if (!(sc.classList && sc.classList.contains("scroll"))) return;
-    sc.classList.toggle("scrolled", sc.scrollLeft > 0);
-    const pin = sc.previousElementSibling; if (pin && pin.classList.contains("pin")) pin.firstElementChild.scrollLeft = sc.scrollLeft;
+    const end = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1;
+    sc.classList.toggle("scrolled", sc.scrollLeft > 0); sc.classList.toggle("end", end);
+    const pin = sc.previousElementSibling;
+    if (pin && pin.classList.contains("pin")) { pin.firstElementChild.scrollLeft = sc.scrollLeft; pin.firstElementChild.classList.toggle("end", end); }
   }, { capture: true, passive: true });
   // Pinned label rows sit just under the sticky toolbar, whatever its height (it wraps, folds, and opens)
   new ResizeObserver(() => document.documentElement.style.setProperty("--pin-top", $("controls").offsetHeight + "px")).observe($("controls"));
+  new ResizeObserver(() => { if ($("tiers").clientWidth !== wideW) measureWide(); }).observe($("tiers"));  // turning a phone, resizing
   // The toolbar is stuck once it reaches its sticky offset (the safe-area inset); checked at most once a frame
   const bar = $("controls"); let barTop = 0, barRaf = 0;
   const barOffset = () => { barTop = parseFloat(getComputedStyle(bar).top) || 0; };
@@ -1502,6 +1519,15 @@ function renderTop(sh, m, s){
 }
 
 // The "Any rarity / Common…" band row's height, which the pinned label rows skip (one font and size, so one value)
+// Tables wider than the page scroll sideways; a fade at the right edge says there's more (every tier shares one
+// column plan, so one table tells for all). Each table drops its fade once scrolled to the end.
+const MORE = `<div class="more" aria-hidden="true"></div>`;
+let wideW = -1;
+function measureWide(){
+  const sc = $("tiers").querySelector(":scope > .tier > .scroll");
+  wideW = $("tiers").clientWidth;
+  $("tiers").classList.toggle("wide", !!sc && sc.scrollWidth > sc.clientWidth + 1);
+}
 function measureBand(){
   const band = $("tiers").querySelector("thead tr.band");
   const h = band && band.getBoundingClientRect().height;
@@ -1627,13 +1653,13 @@ function render(){
         </div>
         ${notYet.length ? `<div class="summary dots"><span>Not dropping${rarLabel ? " as " + rarLabel.trim() : ""} at ${s}★: ${notYet.join(", ")}</span></div>` : ""}
       </div>
-      <div class="pin" aria-hidden="true"><div class="scroll"><table style="--cols:${cols.cols}px">${cols.html}<thead>${labels.replace(/ tabindex="0"/g, "")}</thead></table></div></div>
-      <div class="scroll"><table aria-labelledby="h-t${t}" style="--cols:${cols.cols}px">${cols.html}<thead>${head}</thead><tbody>${body}</tbody></table></div>
+      <div class="pin" aria-hidden="true"><div class="scroll"><table style="--cols:${cols.cols}px">${cols.html}<thead>${labels.replace(/ tabindex="0"/g, "")}</thead></table>${MORE}</div></div>
+      <div class="scroll"><table aria-labelledby="h-t${t}" style="--cols:${cols.cols}px">${cols.html}<thead>${head}</thead><tbody>${body}</tbody></table>${MORE}</div>
     </section>`);
   }
   const before = snapRows();
   $("tiers").innerHTML = out.join("");
-  measureBand();
+  measureBand(); measureWide();
   for (const sec of $("tiers").children) sec._stripCap = capAt(s);
   observeBlocks();
   flipRows(before);

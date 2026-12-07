@@ -250,7 +250,10 @@ The item column's minimum is CSS (`--name-w`, 170 px; the table gets the other c
 compact breakpoint (`max-width:820px` or `max-height:520px`) it shrinks to a 50 px icon column: the name
 (`.item-n`) is visually hidden but still read by screen readers and shown in the row tooltip, and the target
 crosshair is hidden (the row keeps its green tint and bar). While a table is scrolled sideways (`.scroll.scrolled`, set by a capturing scroll
-listener on `#tiers`), a hairline and soft shadow mark the pinned column's edge.
+listener on `#tiers`), a hairline and soft shadow mark the pinned column's edge. Tables wider than the page show a fade at
+their right edge (`.more`, sticky inside the scroll box, also in the pinned label row) until scrolled to the end
+(`.end`); `measureWide` checks one table after each full render and on width changes (all tiers share the column
+plan) and sets `#tiers.wide`.
 
 **Pinned column labels.** The scroll box around each table can't stick its header to the page (a sticky element
 sticks to its nearest scroll box), so each section has a `.pin` before the table: a zero-height `position: sticky`
@@ -375,10 +378,13 @@ frame (`setKeyframes`) so it never flies past the button; `snapHide` hides it in
   the Length button shows only the length, slider tracks are 72 px, the page is at most 1280 px wide. On phones
   and short landscape screens (same breakpoint as the icon-only tables), everything folds behind one summary
   button showing every setting as a pill (`tbPill`; ship, length, target, stars, items, rarity when filtered,
-  Zero-G, FTL, odds). Under 600 px, pills with an icon show only the icon and the rest a short label; the full
-  summary is in words in `#tb-summary` for screen readers. Open, it shows the dropdowns
-  first (Ship, Length, Target, then Stars, Items, and Rarity as dropdowns: `.tb-compact` copies, with row 2
-  hidden), then one full-width row per slider; short landscape screens put three to a row. Open, the panel is a
+  Zero-G, FTL, odds), on one line: pills that don't fit fade out at the right edge. Under 600 px and on short
+  landscape screens, pills with an icon show only the icon and the rest a short label; the full summary is in words in
+  `#tb-summary` for screen readers. Open, it shows the dropdowns in two columns, so no value needs an ellipsis even at
+  320 px: Ship; Length and Stars; Target and the event toggle; Items and Rarity (`.tb-compact` copies, with row 2
+  hidden; Items alone when Rarity is hidden); then one full-width row per slider. Short landscape screens put three to
+  a row (Ship, Length, Stars / Target, Items, Rarity / sliders). The Stars copy sits after Length in the markup for
+  this (hidden in the wide toolbar, so its place there doesn't matter). Open, the panel is a
   drawer hanging from the button: one card, the button's bottom edge dashed, sliding in (not with reduced motion).
 - **Mission card.** Capacity, Time, and Quality labels have dotted underlines and explainer tooltips. Captions
   under the card use "·" separators.
