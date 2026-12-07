@@ -143,12 +143,12 @@ h2{font-size:var(--fs-h2);font-weight:600}
    layer above the tables scrolling under it rather than part of them */
 .controls.stuck{border-bottom-color:var(--tb-edge);box-shadow:0 8px 14px -8px var(--tb-shadow)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
-.tb-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tb-row{display:flex;flex-wrap:wrap;gap:10px 8px;align-items:center}
 .tb-mission{padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
 .seg button{font:inherit;font-variant-numeric:tabular-nums;border:0;background:transparent;color:var(--fg);padding:6px 9px;cursor:pointer;border-right:1px solid var(--line)}
-.tb-table .group{gap:6px}
+.tb-table .group,.tb-mission > .group,.tgt-pair > .group{gap:6px}  /* label to control; tight, so row 1 fits 1280px */
 .tb-row > .tb-compact{display:none}  /* dropdown copies of the table options, shown only in the compact toolbar */
 .controls > *, .wrap > *{min-width:0}
 .seg button:last-child{border-right:0}
@@ -168,7 +168,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .dcap-btn img{width:26px;height:26px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .dcap-btn[data-x="2"]{background:var(--rare);border-color:var(--rare)}
 .dcap-btn[data-x="3"]{background:var(--epic);border-color:var(--epic)}
-.tb-slider{display:flex;align-items:center;gap:6px}
+.tb-slider{display:flex;align-items:center;gap:5px}
 .tb-slider label{font-size:var(--fs-micro);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);cursor:help}
 /* Custom range sliders. --f is the 0-1 position (set from script) so the track fills up to the thumb.
    Zero-G and FTL are epic-research purple; the odds slider runs common → rare → epic → legendary. */
@@ -314,7 +314,7 @@ button:disabled .hsw{display:none}  /* a disabled control neither ticks nor acts
 .dd-btn .dd-val .ship-ico{height:22px;max-width:30px;vertical-align:middle;flex:none}
 .dd-btn .chev{width:16px;height:16px;flex:none;color:var(--muted);margin-left:auto;transition:transform .15s}
 .dd-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
-#ship-dd .dd-btn{min-width:212px} #len-dd .dd-btn{min-width:0} #tgt-dd .dd-btn{min-width:150px;max-width:192px}  /* 192: the first row fits 1280px with any target, with room for Linux's wider fonts */
+#ship-dd .dd-btn{min-width:212px} #len-dd .dd-btn{min-width:0} #tgt-dd .dd-btn{min-width:150px;max-width:184px}  /* 184: the first row fits 1280px with any target, Linux's wider fonts included */
 .dd-btn:disabled{cursor:not-allowed;opacity:.55} .dd-btn:disabled:hover{border-color:var(--line)}
 .dd .item-ico,.dd .tgt-none{height:22px;width:22px;margin-right:8px;flex:none;vertical-align:middle}
 .dd-list .item-ico,.dd-list .tgt-none{height:26px;width:26px}

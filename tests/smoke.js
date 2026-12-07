@@ -161,11 +161,18 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       if (name === 'desktop') {
         const row = await p.evaluate(async () => {
           const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }, odds = document.getElementById('odds').closest('.tb-slider'), wraps = [];
+          const row = document.getElementById('tb-mission'), kids = () => [...row.children].flatMap(e => getComputedStyle(e).display === 'contents' ? [...e.children] : [e]).filter(e => e.offsetParent);
+          let spare = Infinity;  // the room left on the line (negative: by how much it's over), whether it wraps or not
           state.ship = 'atreggies'; state.len = 2;
-          for (const t of Object.keys(DATA.targets)) { state.target = t; render(); await new Promise(r => requestAnimationFrame(r)); if (curTgt && Math.abs(mid(odds) - mid(document.getElementById('ship-group'))) > 4) wraps.push(DATA.targets[t].n); }
-          return wraps;
+          for (const t of Object.keys(DATA.targets)) {
+            state.target = t; render(); await new Promise(r => requestAnimationFrame(r)); if (!curTgt) continue;
+            const gap = parseFloat(getComputedStyle(row).columnGap), k = kids();
+            spare = Math.min(spare, row.clientWidth - k.reduce((a, e) => a + e.getBoundingClientRect().width, 0) - gap * (k.length - 1));
+            if (Math.abs(mid(odds) - mid(document.getElementById('ship-group'))) > 4) wraps.push(DATA.targets[t].n);
+          }
+          return { wraps, spare: Math.round(spare) };
         });
-        check(row.length === 0, `desktop: the toolbar's first row fits on one line with every target ${JSON.stringify(row)}`);
+        check(row.wraps.length === 0, `desktop: the toolbar's first row fits on one line with every target (${row.spare} px to spare at the tightest) ${JSON.stringify(row.wraps)}`);
       }
       // The × in place of the target's arrow clears it, and is there only while a target is set
       await p.evaluate(() => { state.ship = 'atreggies'; state.target = '10'; render(); scrollTo(0, 0); });

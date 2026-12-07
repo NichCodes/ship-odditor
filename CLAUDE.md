@@ -390,8 +390,10 @@ Otherwise, and with reduced motion, it fades.
   border darkens (`--tb-edge`) and it casts a soft shadow (`--tb-shadow`), so it reads as a layer over the tables.
 - **Toolbar.** One sticky toolbar, sticky only through the tables and simulator (`.stick-span` wraps them; it
   scrolls away before Nerd Stuff and comes back on the way up): row 1 Ship, Length, Target, capacity event toggle,
-  Zero-G, FTL, Odds (one line from 1280 px with any target, checked by the smoke test: the Target button stops at
-  192px, longer names end in an ellipsis, and gaps are 10px; wraps below that); row 2 Stars, Items, Rarity. Kept compact
+  Zero-G, FTL, Odds (one line from 1280 px with any target, checked by the smoke test, which reports the room left:
+  the Target button stops at 184px, longer names end in an ellipsis, and the gaps are tight, 8px between controls and
+  6px from label to control; 52px spare on macOS, and Linux, where CI runs, draws the fonts wider: 192px with 10px gaps
+  fit macOS but failed CI, Dec 2026; wraps below 1280); row 2 Stars, Items, Rarity. Kept compact
   for vertical space: the Length button shows only the length, slider tracks are 68 px (72 until Dec 2026, when the
   row no longer fit), the page is at most 1280 px wide. On phones
   and short landscape screens (same breakpoint as the icon-only tables), everything folds behind one summary
