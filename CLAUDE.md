@@ -111,8 +111,8 @@ the deploy. Pushing the tag runs `release.yml`, which creates the GitHub release
 changelog section as its notes (it fails if the section is missing, skips a tag that already has a release, and marks
 it latest only if it's the highest version). For a tag pushed without a release, run it from the Actions tab with the
 tag name. Commits and tags are signed with the owner's SSH key (`~/.ssh/nichcodes_ed25519`) as
-`Nich <admin@nich.codes>` (`gpg.format ssh`, `commit.gpgsign`, `.git/allowed_signers`), so they're made from the
-owner's own terminal; this folder pushes with that key too (`core.sshCommand`). Commit messages and changelog entries
+`Nich <admin@nich.codes>` (`gpg.format ssh`, `commit.gpgsign`, `.git/allowed_signers`); this folder pushes with that
+key too (`core.sshCommand`). Claude Code's sandbox can't read `~/.ssh`, so Claude commits and pushes outside it. Commit messages and changelog entries
 say what changed in the app, not who made it or where it's hosted (commits carry their author). Don't `git grep` across the blobless
 `vendor/egg` clone (it downloads every blob); use `git show HEAD:<path>`.
 
@@ -361,6 +361,8 @@ frame (`setKeyframes`) so it never flies past the button; `snapHide` hides it in
   art mostly points down-right).
 - **Sliders.** Zero-G and FTL purple (epic research). The Odds slider (1-99%, default 50%) is one solid colour that
   shifts blue → purple → orange (oklch mix) with its value.
+- **Clearing the target** (owner, Dec 2026): while a target is set, an × (`#tgt-clear`) sits beside the dropdown's
+  arrow and sets it back to None; a tap anywhere else on the dropdown still opens the list.
 - **Capacity event toggle.** An unlabelled square button between Target and Zero-G with the game's capacity
   event icon (`icon_afx_chest_2.webp`, added to `copy_icons.py`). Each click goes off → 2× → 3× → off (real events are
   almost all 2×; there has been one 3×). 2× fills it rare blue, 3× epic purple. Capacity follows everywhere (it takes
@@ -378,11 +380,17 @@ frame (`setKeyframes`) so it never flies past the button; `snapHide` hides it in
   the Length button shows only the length, slider tracks are 72 px, the page is at most 1280 px wide. On phones
   and short landscape screens (same breakpoint as the icon-only tables), everything folds behind one summary
   button showing every setting as a pill (`tbPill`; ship, length, target, stars, items, rarity when filtered,
-  Zero-G, FTL, odds), on one line: pills that don't fit fade out at the right edge. Under 600 px and on short
-  landscape screens, pills with an icon show only the icon and the rest a short label; the full summary is in words in
-  `#tb-summary` for screen readers. Open, it shows the dropdowns in two columns, so no value needs an ellipsis even at
+  Zero-G, FTL, odds), on one line, never wrapping (owner, Dec 2026): full labels where the row has room, and where it
+  doesn't, `fitPills` shortens them one at a time (`.s`: research first, then odds, items, the event, rarity, length,
+  target, and the ship last) until it fits; pills with an icon show only the icon, the rest a short label. Anything
+  still too wide fades out at the right edge. `fitPills` runs on full renders, when a pill comes or goes, on a slider's
+  `change`, and on the toolbar's resize (not per slider step: that would lay out the page each frame); a pill replaced
+  mid-drag keeps its `.s`. The full summary is in words in `#tb-summary` for screen readers. Open, it shows the dropdowns in two columns, so no value needs an ellipsis even at
   320 px: Ship; Length and Stars; Target and the event toggle; Items and Rarity (`.tb-compact` copies, with row 2
-  hidden; Items alone when Rarity is hidden); then one full-width row per slider. Short landscape screens put three to
+  hidden; Items alone when Rarity is hidden); then one full-width row per slider. Stars there is a stepper
+  (owner, Dec 2026): − value + as one button group (`.stepper`, ends disabled at 0★ and the top star), the value being
+  the Stars dropdown, so a tap on it jumps to any level (its list hangs from the whole group); under 120 px (a container
+  query on `#stars-dd-group`) the − and + go and it's a plain dropdown. The wide toolbar keeps its 0★-N★ buttons. Short landscape screens put three to
   a row (Ship, Length, Stars / Target, Items, Rarity / sliders). The Stars copy sits after Length in the markup for
   this (hidden in the wide toolbar, so its place there doesn't matter). Open, the panel is a
   drawer hanging from the button: one card, the button's bottom edge dashed, sliding in (not with reduced motion).
@@ -405,6 +413,14 @@ frame (`setKeyframes`) so it never flies past the button; `snapHide` hides it in
 - **Share buttons.** A round button on the mission card's top right (link icon on desktops, share icon on phones);
   "Share" / "Save picture" beside Relaunch for the haul picture.
 - **Vibration** (owner, Nov 2026): one short buzz when a relaunch brings any legendary, not one per legendary.
+- **Haptic taps** (owner, Dec 2026): every setting (toolbar buttons and dropdowns, their options, the stepper, the ×,
+  the summary button), Sort, the theme button, and Relaunch tap. Android: `navigator.vibrate(5)`, at most every 30 ms
+  (`TICKS`). iOS has no web vibration and stays silent when a script flips a switch, but ticks for a switch a finger
+  toggles, even a hidden one (found in Acta Imperii on an iPhone). So where switches exist and vibration doesn't
+  (`canArm`), each of those controls holds a label with a hidden `<input type=checkbox switch>` over it (`HSW`, `arm()`,
+  `.hsw`); the label's own click is stopped and the switch's click goes on to the control, which acts once. Disabled
+  controls hide theirs. Markup rebuilt from templates (Relaunch, the star buttons, dropdown options) includes `HSW`.
+  Sliders don't tap.
 - **Nerd Stuff** (was "How to read this") at the bottom, then a three-line footer: credit and GitHub link;
   sources; data date and "Not affiliated with Auxbrain".
 - **Text style.** Oxford comma in user-facing lists. Words inside running text match it in case, size, and
@@ -482,7 +498,9 @@ frame (`setKeyframes`) so it never flies past the button; `snapHide` hides it in
   ignored, a copied link opens the same view in a fresh browser); sharing (desktop copies the link and saves a 1080 px
   haul PNG; phones use the share sheet, stubbed); visit counts (served as https://nich.codes/odditor/ by routing, the
   analytics script loads from the app's folder and drops query and hash; nowhere else does it load); view transitions for theme and ship; one buzz when a relaunch brings
-  a legendary; manifest shortcuts, screenshots, and launch screens served at their stated sizes; storage persistence
+  a legendary; haptic taps (Android's 5 ms tick; on an emulated iPhone, every control carries a hidden switch that a tap
+  toggles while the control acts once); the Stars stepper (steps, stops at the ends, a plain dropdown when narrow); the
+  target's ×; pills on one line, shortened only as needed; manifest shortcuts, screenshots, and launch screens served at their stated sizes; storage persistence
   when installed.
 - `node tests/bench.js top|tables|reward`: slider frame times on an emulated Pixel 7 with the CPU slowed 4×.
   At 1.0: 16.7 ms average and p95 on all three sliders, no long tasks.

@@ -38,6 +38,20 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         `${name}: Stars, Items, and Rarity dropdowns work and every setting shows as a pill ${JSON.stringify(d)}`);
       const fit = await p.evaluate(() => [...document.querySelectorAll('#tb-mission .tb-slider input')].every(i => i.getBoundingClientRect().width >= 100));
       check(fit, `${name}: sliders have room (each at least 100 px wide)`);
+      // The pills keep to one line, shortened only as far as needed: some on a phone held upright, none on its side
+      const pl = await p.evaluate(() => { const box = document.getElementById('tb-pills'); return [box.scrollWidth <= box.clientWidth + 1, box.querySelectorAll('.tb-pill.s').length]; });
+      check(pl[0] && (name === 'iPhone' ? pl[1] > 0 : pl[1] === 0), `${name}: the pills keep to one line, shortened only where needed ${JSON.stringify(pl)}`);
+      // Stars stepper: − and + step one star and stop at the ends; where its column is narrow it's a plain dropdown
+      await p.evaluate(() => { state.star = 1; render(); });
+      await p.click('#star-dn');
+      const st = await p.evaluate(() => [state.star, document.getElementById('star-dn').disabled]);
+      await p.click('#star-up'); await p.click('#star-up');
+      st.push(...await p.evaluate(() => {
+        const r = [state.star]; state.star = ship().maxStars; render(); r.push(document.getElementById('star-up').disabled);
+        const g = document.getElementById('stars-dd-group'); g.style.width = '100px'; r.push(getComputedStyle(document.getElementById('star-up')).display);
+        g.style.width = ''; state.star = 8; render(); return r;
+      }));
+      check(JSON.stringify(st) === '[0,true,2,true,"none"]', `${name}: the Stars stepper steps, stops at the ends, and is a plain dropdown when narrow ${JSON.stringify(st)}`);
       await p.evaluate(() => { Object.assign(state, { cat: 'art', rar: 'all' }); render(); document.getElementById('tb-toggle').click(); });
     }
     // Column labels pin under the toolbar while a table scrolls by: at rest the copy sits exactly over the real label
@@ -143,6 +157,14 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         const fab = document.getElementById('reroll-float'); return !!fab._fly || fab.getAnimations().length > 0;
       });
       check(flew, 'floating Relaunch flies in from the button');
+      // The × beside the target's arrow clears it, and is there only while a target is set
+      await p.evaluate(() => { state.ship = 'atreggies'; state.target = '10'; render(); scrollTo(0, 0); });
+      await p.waitForFunction(() => curTgt === '10', null, { timeout: 10000 });
+      const clr = await p.evaluate(() => [!document.getElementById('tgt-clear').hidden]);
+      await p.click('#tgt-clear');
+      clr.push(...await p.evaluate(() => [state.target, document.getElementById('tgt-clear').hidden, document.querySelector('#tgt-dd .dd-val').textContent]));
+      check(JSON.stringify(clr) === '[true,"none",true,"None"]', `the × clears the target ${JSON.stringify(clr)}`);
+      await p.evaluate(() => { state.target = '10'; render(); });
       // Pre-FTL ships can't target: the dropdown is disabled and the tables fall back to untargeted
       await p.evaluate(() => { state.ship = 'bcr'; render(); });
       check(await p.evaluate(() => curTgt === null && document.querySelector('#tgt-dd .dd-btn').disabled && state.target === '10'), 'pre-FTL ship disables targeting and keeps the choice');
@@ -272,6 +294,28 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(await local.evaluate(() => typeof window.va === 'undefined' && !document.querySelector('script[src*="_vercel"]')), 'elsewhere, no visit counts are loaded');
     await ctx.close();
   }
+  // iPhone haptics: with no vibration but switch inputs (as in Safari on an iPhone), the settings and Relaunch carry a
+  // hidden switch; a tap toggles it (iOS ticks for that) and still acts exactly once
+  {
+    const ctx = await b.newContext(devices['iPhone 13']); const p = await ctx.newPage(); const errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await ctx.addInitScript(() => {
+      delete Navigator.prototype.vibrate;
+      Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: false, writable: true, configurable: true });
+      localStorage.setItem('mission-odds-install-dismissed', '1');
+    });
+    await p.goto(srv.url + '#a28');  // Atreggies Henliner, extended, 8★
+    await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0, null, { timeout: 15000 });
+    const armed = await p.evaluate(() => ['#tb-toggle', '#ship-dd .dd-btn', '#star-up', '#dcap', '#reroll', '#theme'].map(s => !!document.querySelector(`${s} > .hsw input[switch]`)));
+    await p.click('#tb-toggle'); await p.click('#len-dd .dd-btn'); await p.click('#len-dd li:has-text("Short")');
+    await p.click('#star-dn');
+    const r = await p.evaluate(() => [state.len, state.star, document.querySelector('#tb-toggle .hsw input').checked, document.querySelector('#star-dn .hsw input').checked]);
+    await p.evaluate(() => document.getElementById('reroll').scrollIntoView({ block: 'center' }));
+    const before = await p.evaluate(() => launches); await p.click('#reroll'); const once = (await p.evaluate(() => launches)) - before;
+    check(armed.every(Boolean) && JSON.stringify(r) === '[0,7,true,true]' && once === 1 && !errs.length,
+      `iPhone haptics: controls carry a hidden switch, and a tap toggles it and acts once ${JSON.stringify([armed, r, once, errs])}`);
+    await ctx.close();
+  }
   // Phones: both buttons use the share sheet (stubbed: headless Chromium has none); a relaunch that brings a legendary
   // buzzes once; installed, the app asks to keep its storage
   {
@@ -297,12 +341,15 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       const out = [];
       for (let i = 0; i < 6; i++) {
         const before = __vib.length; document.getElementById('reroll').click();
-        const legend = reward.some(([, r]) => r === 3), buzzed = __vib.length - before;
-        out.push(legend ? buzzed === 1 && __vib[__vib.length - 1] === 90 : buzzed === 0);
+        const legend = reward.some(([, r]) => r === 3), added = __vib.slice(before);  // (and the tap's own 5 ms tick)
+        out.push(legend ? added[added.length - 1] === 90 && added.filter(v => v === 90).length === 1 : !added.includes(90));
       }
       return out;
     });
     check(buzzes.every(Boolean), `a relaunch buzzes once when it brings a legendary ${JSON.stringify(buzzes)}`);
+    await p.evaluate(() => { __vib.length = 0; scrollTo(0, 0); });
+    await p.click('#theme'); await p.waitForTimeout(40);
+    check(await p.evaluate(() => __vib.length === 1 && __vib[0] === 5), 'Android: a setting tapped ticks (5 ms)');
     await ctx.close();
   }
   // PWA: installable and works offline

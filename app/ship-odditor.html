@@ -190,8 +190,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .linkbtn:hover{border-color:var(--accent)}
 .tb-toggle{display:none;align-items:center;gap:8px;width:100%;justify-content:space-between;font:inherit;font-size:var(--fs-text);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
 .tb-toggle > svg{width:16px;height:16px;transition:transform .2s;flex:none}
-/* The folded toolbar shows every setting as a pill (its words are in #tb-summary for screen readers). On narrow
-   screens pills with an icon show only the icon, and the rest a shorter label. */
+/* The folded toolbar shows every setting as a pill (its words are in #tb-summary for screen readers), on one line. They
+   show their full labels where the row has room; where it doesn't, fitPills shortens them one at a time (.s, research
+   first, the ship last) until it fits: pills with an icon show only the icon, the rest a shorter label. */
 .tb-pills{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
 .tb-pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:var(--fs-micro);font-weight:700;
   white-space:nowrap;font-variant-numeric:tabular-nums;background:color-mix(in srgb, var(--fg) 8%, transparent)}
@@ -203,11 +204,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tb-pill.off{opacity:.5}
 .tb-pill .pl-l{display:inline-block;overflow:hidden;text-overflow:ellipsis;max-width:11em}
 .tb-pill .pl-s{display:none}
-@media (max-width:600px), (max-height:520px){  /* short landscape screens too, so the summary keeps to one line */
-  .tb-pills{gap:3px} .tb-pill{padding:0 6px}
-  .tb-pill .pl-l{display:none} .tb-pill .pl-s{display:inline}
-  .tb-pill.ico{padding:0 5px}  /* icon only */
-}
+.tb-pills.short{gap:3px} .short .tb-pill{padding:0 6px}
+.tb-pill.s .pl-l{display:none} .tb-pill.s .pl-s{display:inline}
+.short .tb-pill.s.ico{padding:0 5px}  /* icon only */
 .controls.open .tb-toggle > svg{transform:rotate(180deg)}
 /* Touch devices: bigger targets, no tap flash, no double-tap zoom delay */
 button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -264,6 +263,42 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
   .tb-mission:has(#rar-dd-group[hidden]) > #cats-dd-group{grid-column:span 4}
 }
 .theme-btn:focus-visible,.linkbtn:focus-visible,.tb-toggle:focus-visible,.dcap-btn:focus-visible,input[type=range]:focus-visible,.dd-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Stars stepper (compact toolbar): − value +, one button group like .seg. The value is the Stars dropdown, so a tap on
+   it still jumps to any level; its list spans the whole group. Under 120px the − and + go and it's a plain dropdown. */
+#stars-dd-group{container-type:inline-size}
+.stepper{position:relative;display:flex;align-items:stretch;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.stepper .step{flex:none;display:grid;place-items:center;width:40px;padding:0;border:0;background:none;color:var(--fg);cursor:pointer;border-radius:7px}
+.stepper .step svg{width:18px;height:18px}
+.stepper .step:hover:not(:disabled){color:var(--accent)}
+.stepper .step:active:not(:disabled) svg{transform:scale(.85)}
+.stepper .step:disabled{opacity:.35;cursor:default}
+.stepper .step:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.stepper .dd{position:static;flex:1;min-width:0}  /* static: the list hangs from the whole group */
+#tb-mission .stepper .dd-btn{border:0;border-inline:1px solid var(--line);border-radius:0;justify-content:center;font-variant-numeric:tabular-nums}
+.stepper .dd-btn{min-height:34px}  /* + the group's border = a dropdown's 36px (42px on touch screens) */
+@media (pointer:coarse){ .stepper .dd-btn{min-height:40px} }
+.stepper .dd-btn .chev{display:none}
+.stepper .dd-btn:focus-visible{outline-offset:-2px}
+@container (max-width:119px){
+  .stepper .step{display:none}
+  #tb-mission .stepper .dd-btn{border-inline:0;border-radius:7px;justify-content:flex-start}
+  .stepper .dd-btn .chev{display:block}
+}
+/* Clear the target: an × beside the arrow while a target is set (the rest of the button still opens the list) */
+.dd-clear{position:absolute;top:50%;right:28px;transform:translateY(-50%);z-index:1;display:grid;place-items:center;width:28px;height:28px;padding:0;
+  border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
+.dd-clear:hover{color:var(--fg);background:color-mix(in srgb, var(--fg) 9%, transparent)}
+.dd-clear:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.dd-clear svg{width:16px;height:16px}
+.dd:has(> .dd-clear:not([hidden])) .dd-val{padding-right:30px}  /* the name ends before the × */
+@media (pointer:coarse){ .dd-clear{width:36px;height:36px;right:24px} .dd:has(> .dd-clear:not([hidden])) .dd-val{padding-right:36px} }
+/* iOS haptics (see "Haptics" in the script): a label holding a hidden switch over each control; a finger toggling it
+   ticks, and its click goes on to the control. A drag starting on one still scrolls. */
+.hsw{position:absolute;inset:0;z-index:1;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:inherit}
+.hsw input{display:none}
+button:disabled .hsw{display:none}  /* a disabled control neither ticks nor acts */
+.dd-btn,.seg button,.dcap-btn,.tb-toggle,.theme-btn,.dd-list li,.stepper .step,#reroll{position:relative}  /* (the hidden switch's box) */
 
 /* Custom dropdown (so ship options can show their icons) */
 .dd{position:relative}
@@ -619,10 +654,16 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
       </div>
       <!-- The table options as dropdowns, for the compact toolbar (the button rows below are hidden there). Stars sits
            beside Length there, Items and Rarity after Target. -->
-      <div class="group tb-compact"><span class="label" id="stars-dd-label">Stars</span>
-        <div class="dd" id="stars-dd" data-label="Stars">
-          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="stars-dd-label"><span class="dd-val"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <ul class="dd-list" role="listbox" tabindex="0" aria-labelledby="stars-dd-label" hidden></ul>
+      <div class="group tb-compact" id="stars-dd-group"><span class="label" id="stars-dd-label">Stars</span>
+        <!-- − value +: the value is the dropdown (tap it to jump to any star level); where the column is too narrow
+             for three buttons, the − and + go and it's a plain dropdown -->
+        <div class="stepper" role="group" aria-labelledby="stars-dd-label">
+          <button type="button" class="step" id="star-dn" aria-label="One star fewer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <div class="dd" id="stars-dd" data-label="Stars">
+            <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="stars-dd-label"><span class="dd-val"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <ul class="dd-list" role="listbox" tabindex="0" aria-labelledby="stars-dd-label" hidden></ul>
+          </div>
+          <button type="button" class="step" id="star-up" aria-label="One star more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
         </div>
       </div>
       <!-- Target and the capacity event toggle: separate items in the wide toolbar, one row in the compact one -->
@@ -630,6 +671,7 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
       <div class="group" id="tgt-group"><span class="label" id="tgt-label">Target</span>
         <div class="dd" id="tgt-dd" data-label="Mission target">
           <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tgt-label"><span class="dd-val"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button type="button" class="dd-clear" id="tgt-clear" aria-label="Clear the target" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           <ul class="dd-list" role="listbox" tabindex="0" aria-labelledby="tgt-label" hidden></ul>
         </div>
       </div>
@@ -820,6 +862,24 @@ addEventListener("hashchange", () => { if (DATA) { const view = consumeLink(); r
 let DATA = null;
 const $ = id => document.getElementById(id);
 const icon = f => `icons/${f}`;
+
+/* Haptics: a light tap for every setting and for Relaunch. Android vibrates (5 ms, at most every 30 ms). iOS has no web
+   vibration and stays silent when a script flips a switch, but a switch toggled by a finger ticks, even a hidden one
+   (found in Acta Imperii on an iPhone, Dec 2026). So where switches exist and vibration doesn't, each control carries a
+   label holding a hidden switch over it (HSW, `arm`). The tap lands on the label and toggles the switch (the tick); the
+   label's own click is stopped, and the switch's click goes on to the control, which acts on it as on any click. */
+const canVibrate = typeof navigator.vibrate === "function";
+const canArm = !canVibrate && "switch" in HTMLInputElement.prototype;
+const HSW = canArm ? `<label class="hsw" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>` : "";
+const arm = el => { if (canArm && !el.querySelector(":scope > .hsw")) el.insertAdjacentHTML("beforeend", HSW); };
+const TICKS = ".tb-row button, .tb-toggle, .dd-list li[data-i], #reroll, #reroll-float, #theme, #sort button";
+let lastTick = 0;
+if (canVibrate) document.addEventListener("click", e => {
+  if (!e.target.closest?.(TICKS)) return;
+  const t = performance.now(); if (t - lastTick < 30) return; lastTick = t;
+  try { navigator.vibrate(5); } catch (err) {}
+}, true);
+if (canArm) addEventListener("click", e => { if (e.target.closest?.(".hsw") && e.target.tagName !== "INPUT") e.stopPropagation(); }, true);
 
 const ship = () => DATA.ships.find(s => s.id === state.ship) || DATA.ships[DATA.ships.length - 1];
 const mission = () => ship().missions[state.len];
@@ -1253,7 +1313,7 @@ function wireTooltip(){
 /* Accessible custom dropdown (native selects can't show ship icons) */
 function makeDropdown(rootId, getOptions, getValue, onChange, note = ""){
   const root = $(rootId), btn = root.querySelector(".dd-btn"), val = root.querySelector(".dd-val"), list = root.querySelector(".dd-list");
-  list.id = rootId + "-list"; btn.setAttribute("aria-controls", list.id);
+  list.id = rootId + "-list"; btn.setAttribute("aria-controls", list.id); arm(btn);
   let opts = [], active = 0;
   const paint = () => {
     opts = getOptions();
@@ -1262,7 +1322,7 @@ function makeDropdown(rootId, getOptions, getValue, onChange, note = ""){
     btn.setAttribute("aria-label", `${root.dataset.label}: ${o ? o.text : ""}`);
   };
   const fill = (scroll = true) => {
-    list.innerHTML = opts.map((o, i) => `<li role="option" id="${rootId}-o${i}" data-i="${i}" aria-selected="${o.value === getValue()}" class="${[o.cls, i === active ? "active" : ""].filter(Boolean).join(" ")}">${o.html}</li>`).join("") +
+    list.innerHTML = opts.map((o, i) => `<li role="option" id="${rootId}-o${i}" data-i="${i}" aria-selected="${o.value === getValue()}" class="${[o.cls, i === active ? "active" : ""].filter(Boolean).join(" ")}">${o.html}${HSW}</li>`).join("") +
       (note ? `<li class="dd-note" role="presentation" aria-hidden="true">${note}</li>` : "");  // said in the button's tooltip too
     list.setAttribute("aria-activedescendant", `${rootId}-o${active}`);
     if (scroll) list.querySelector(".active")?.scrollIntoView({ block: "nearest" });
@@ -1305,15 +1365,16 @@ function makeDropdown(rootId, getOptions, getValue, onChange, note = ""){
     if (li && +li.dataset.i !== active) { active = +li.dataset.i; list.querySelectorAll("li").forEach(x => x.classList.toggle("active", +x.dataset.i === active)); }
   });
   document.addEventListener("pointerdown", e => { if (!root.contains(e.target)) close(false); });
-  return { paint };
+  return { paint, close: () => close(false) };
 }
 
 /* Controls */
 let shipDD, lenDD, tgtDD, starsDD, catsDD, rarDD;
 const CATS = [["art", "Artifacts", "Art"], ["stone", "Stones", "Stones"], ["ing", "Ingredients", "Ingr."]];  // value, name, shorthand
 // A pill for the folded toolbar. With `short`, narrow screens show that instead ("" = just the icon).
-const tbPill = (text, { ico = "", short, cls = "", style = "" } = {}) =>
-  `<span class="tb-pill${cls ? " " + cls : ""}${ico && short === "" ? " ico" : ""}"${style ? ` style="${style}"` : ""}>${ico}` +
+// `o` is its place in the order pills are shortened when the row is full (fitPills).
+const tbPill = (text, { ico = "", short, cls = "", style = "", o } = {}) =>
+  `<span class="tb-pill${cls ? " " + cls : ""}${ico && short === "" ? " ico" : ""}"${o != null ? ` data-o="${o}"` : ""}${style ? ` style="${style}"` : ""}>${ico}` +
   (short === undefined ? `<span>${text}</span>` : `<span class="pl-l">${text}</span>${short ? `<span class="pl-s">${short}</span>` : ""}`) + `</span>`;
 // Lucide "box" (capacity, for Zero-G) and "zap" (FTL)
 const ZEROG_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`;
@@ -1372,6 +1433,17 @@ function wire(){
     () => state.rar,
     v => { state.rar = v; render(); });
   $("stars").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.star = +b.dataset.s; render(); } });
+  // The compact toolbar's Stars stepper: one star down or up (the value between them is starsDD)
+  const stepStar = d => { const v = Math.max(0, Math.min(ship().maxStars, state.star + d)); if (v !== state.star) { state.star = v; render(); } };
+  $("star-dn").addEventListener("click", () => stepStar(-1));
+  $("star-up").addEventListener("click", () => stepStar(1));
+  // Clearing the target; the focus stays in the dropdown if it was on the ×
+  $("tgt-clear").addEventListener("click", () => {
+    const had = document.activeElement === $("tgt-clear");
+    tgtDD.close(); state.target = "none"; render();
+    if (had) $("tgt-dd").querySelector(".dd-btn").focus();
+  });
+  for (const el of document.querySelectorAll("#cats button, #rar button, #sort button, #dcap, #tb-toggle, #theme, #tgt-clear, .stepper .step")) arm(el);
   $("rar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.rar = b.dataset.r === "all" ? "all" : +b.dataset.r; render(); } });
   $("cats").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.cat = b.dataset.cat; render(); } });
   $("sort").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.sort = b.dataset.sort; save(); renderReward(); } });
@@ -1385,6 +1457,7 @@ function wire(){
   $("odds").addEventListener("input", () => { state.odds = +$("odds").value; schedule("values"); });
   // While a finger or mouse is on a slider, pause the decorative shine so every frame goes to the numbers
   for (const id of ["zerog", "ftl", "odds"]) $(id).addEventListener("pointerdown", () => document.body.classList.add("dragging"));
+  for (const id of ["zerog", "ftl", "odds"]) $(id).addEventListener("change", fitPills);  // a slider let go: its pill's final width
   for (const ev of ["pointerup", "pointercancel", "blur"]) addEventListener(ev, () => document.body.classList.remove("dragging"));
   const relaunch = e => { launches++; rollReward(); renderReward(); rumble(e.currentTarget); buzz(); };
   $("reroll").addEventListener("click", relaunch);
@@ -1420,7 +1493,8 @@ function wire(){
   barOffset(); paintBar();
   addEventListener("scroll", () => { if (!barRaf) barRaf = requestAnimationFrame(paintBar); }, { passive: true });
   addEventListener("resize", () => { barOffset(); paintBar(); }, { passive: true });
-  document.fonts.ready.then(measureBand);
+  document.fonts.ready.then(() => { measureBand(); fitPills(); });
+  new ResizeObserver(fitPills).observe($("tb-toggle"));
   $("tb-toggle").addEventListener("click", () => {
     const open = $("controls").classList.toggle("open");
     $("tb-toggle").setAttribute("aria-expanded", String(open));
@@ -1441,6 +1515,18 @@ function paintDcap(){
   b.dataset.x = x; b.dataset.tip = DCAP_TIP[x];
   b.setAttribute("aria-pressed", String(x > 1));
   b.setAttribute("aria-label", x > 1 ? `Capacity event: ${DCAP_NAME[x]}` : "Capacity event: off");
+}
+/* The folded toolbar's pills keep to one line: full labels where they fit, shortened one at a time as needed. Checked on
+   a full render, when a pill comes or goes, when a slider is let go, and when the toolbar's width changes; not on every
+   slider step, which would lay out the page each frame (a pill that grows mid-drag fades at the edge until then). */
+function fitPills(){
+  const box = $("tb-pills"), pills = [...box.querySelectorAll(".tb-pill[data-o]")].sort((a, b) => a.dataset.o - b.dataset.o);
+  box.classList.remove("short"); for (const p of pills) p.classList.remove("s");
+  if (!$("tb-toggle").offsetWidth) return;  // the wide toolbar: no pills
+  for (const p of pills) {
+    if (box.scrollWidth <= box.clientWidth + 1) return;
+    p.classList.add("s"); box.classList.add("short");
+  }
 }
 /* Toolbar readouts, the mission card and the star-progress lines (small; rebuilt on every change) */
 let lastPills = [];
@@ -1471,22 +1557,27 @@ function renderTop(sh, m, s){
   $("tb-summary").textContent = [sh.name, m.label, g ? `targeting ${g.n}` : "", `${s} stars`, cat[1], rarOn ? RARITIES[state.rar] : "",
     DCAP_NAME[state.dcap] || "", `Zero-G ${state.zerog}`, sh.ftl ? `FTL ${state.ftl}` : "", `${state.odds}% odds`].filter(Boolean).join(", ");
   const pills = [
-    tbPill(sh.name, { ico: `<img class="ship-ico" src="${icon(sh.icon)}" alt="">`, short: "" }),
-    tbPill(m.label, { ico: `<i class="len-dot l${state.len}"></i>`, short: "" }),
-    g ? tbPill(g.n, { ico: `<img class="item-ico" src="${icon(DATA.items[g.i].i)}" alt="">`, short: "", cls: "tgt" }) : "",
+    tbPill(sh.name, { ico: `<img class="ship-ico" src="${icon(sh.icon)}" alt="">`, short: "", o: 8 }),
+    tbPill(m.label, { ico: `<i class="len-dot l${state.len}"></i>`, short: "", o: 6 }),
+    g ? tbPill(g.n, { ico: `<img class="item-ico" src="${icon(DATA.items[g.i].i)}" alt="">`, short: "", cls: "tgt", o: 7 }) : "",
     tbPill(`${s}★`),
-    tbPill(cat[1], { short: cat[2] }),
-    rarOn ? tbPill(RARITIES[state.rar], { ico: `<i class="len-dot rd${state.rar}"></i>`, short: "", cls: `r${state.rar}` }) : "",
-    state.dcap > 1 ? tbPill(DCAP_NAME[state.dcap].replace(/^./, c => c.toUpperCase()), { ico: `<img class="item-ico" src="${icon(DCAP_ICON)}" alt="">`, short: `${state.dcap}×`, cls: `x${state.dcap}` }) : "",
-    tbPill(`Zero-G ${state.zerog}`, { ico: ZEROG_SVG, short: `${state.zerog}` }),
-    tbPill(`FTL ${state.ftl}`, { ico: FTL_SVG, short: `${state.ftl}`, cls: sh.ftl ? "" : "off" }),
-    tbPill(`${state.odds}% odds`, { short: `${state.odds}%`, style: `color:${oddsColor(state.odds)}` }),
+    tbPill(cat[1], { short: cat[2], o: 4 }),
+    rarOn ? tbPill(RARITIES[state.rar], { ico: `<i class="len-dot rd${state.rar}"></i>`, short: "", cls: `r${state.rar}`, o: 5 }) : "",
+    state.dcap > 1 ? tbPill(DCAP_NAME[state.dcap].replace(/^./, c => c.toUpperCase()), { ico: `<img class="item-ico" src="${icon(DCAP_ICON)}" alt="">`, short: `${state.dcap}×`, cls: `x${state.dcap}`, o: 3 }) : "",
+    tbPill(`Zero-G ${state.zerog}`, { ico: ZEROG_SVG, short: `${state.zerog}`, o: 0 }),
+    tbPill(`FTL ${state.ftl}`, { ico: FTL_SVG, short: `${state.ftl}`, cls: sh.ftl ? "" : "off", o: 1 }),
+    tbPill(`${state.odds}% odds`, { short: `${state.odds}%`, style: `color:${oddsColor(state.odds)}`, o: 2 }),
   ].filter(Boolean);
   // Swap only the pills that changed, so dragging a slider doesn't reload the icons in the others
   const box = $("tb-pills");
-  if (pills.length !== lastPills.length) box.innerHTML = pills.join("");
-  else pills.forEach((h, i) => { if (h !== lastPills[i]) box.children[i].outerHTML = h; });
+  if (pills.length !== lastPills.length) { box.innerHTML = pills.join(""); fitPills(); }
+  else pills.forEach((h, i) => {  // a replaced pill stays as short as the one it replaces
+    if (h === lastPills[i]) return;
+    const was = box.children[i].classList.contains("s"); box.children[i].outerHTML = h;
+    if (was) box.children[i].classList.add("s");
+  });
   lastPills = pills;
+  $("tgt-clear").hidden = !curTgt;
 
   // Hero
   $("hero").className = `hero len-${state.len}`;
@@ -1556,13 +1647,14 @@ function render(){
   const RCOLS = isArt ? [0, 1, 2, 3] : [];
   $("rar-group").hidden = $("rar-dd-group").hidden = !isArt;
 
-  renderTop(sh, m, s);
+  renderTop(sh, m, s); fitPills();
 
   // Stars + filters
-  $("stars").innerHTML = Array.from({ length: sh.maxStars + 1 }, (_, k) => `<button type="button" id="star-${k}" data-s="${k}" aria-pressed="${k === s}" aria-label="${k} stars">${k}★</button>`).join("");
+  $("stars").innerHTML = Array.from({ length: sh.maxStars + 1 }, (_, k) => `<button type="button" id="star-${k}" data-s="${k}" aria-pressed="${k === s}" aria-label="${k} stars">${k}★${HSW}</button>`).join("");
   document.querySelectorAll("#rar button").forEach(b => b.setAttribute("aria-pressed", String(String(state.rar) === b.dataset.r)));
   document.querySelectorAll("#cats button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cat === state.cat)));
   starsDD.paint(); catsDD.paint(); rarDD.paint();
+  $("star-dn").disabled = s <= 0; $("star-up").disabled = s >= sh.maxStars;
 
   // Sample size
   const L = level(s), warn = $("sample-warn");
@@ -1973,7 +2065,7 @@ function renderReward(){
   const lc = $("launch-count");
   lc.classList.toggle("show", launches >= 2);  // the line always holds its space, so nothing below moves
   lc.innerHTML = `<span class="sep" aria-hidden="true">·</span><b>${N("r|launches", launches, "int")}</b> “missions” launched`;
-  $("reroll").innerHTML = $("reroll-float").innerHTML = `<img class="ship-ico" src="${icon(sh.icon)}" alt="">Relaunch`;
+  $("reroll").innerHTML = $("reroll-float").innerHTML = `<img class="ship-ico" src="${icon(sh.icon)}" alt="">Relaunch${HSW}`;
   if (!SORTS[state.sort]) state.sort = "tier";
   document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === state.sort)));
   $("reward-sub").innerHTML = `One simulated return from ${state.star === 8 ? "an" : "a"} ${starTxt(state.star)} ${m.label.toLowerCase()} ${shipTag(sh)}${tgtPhrase()}.`;
