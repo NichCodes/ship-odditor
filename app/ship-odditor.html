@@ -212,7 +212,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media (pointer:coarse){
   .seg button{min-height:40px;padding:8px 13px}
-  .dd-btn{min-height:42px}
   .dcap-btn{width:42px;height:42px}  /* as tall as the Target dropdown beside it */
   .dd-list li{min-height:44px}
   .tb-slider input[type=range]{height:32px;--tw:22px}
@@ -304,6 +303,7 @@ button:disabled .hsw{display:none}  /* a disabled control neither ticks nor acts
 .dd{position:relative}
 .dd-btn{display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;cursor:pointer;text-align:left}
 .dd-btn:hover{border-color:var(--accent)}
+@media (pointer:coarse){ .dd-btn{min-height:42px} }  /* after the rule above, or its 36px wins */
 /* Icon + text rows in the dropdown buttons and lists: flex-centred, so every icon sits at the same height
    whatever its size or the font; the text gets its own span so long names still end in an ellipsis */
 .dd-val{display:flex;align-items:center;min-width:0;white-space:nowrap}
@@ -871,6 +871,9 @@ const icon = f => `icons/${f}`;
 const canVibrate = typeof navigator.vibrate === "function";
 const canArm = !canVibrate && "switch" in HTMLInputElement.prototype;
 const HSW = canArm ? `<label class="hsw" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>` : "";
+// Writes HTML only when it differs from what was written last: a rewrite reloads the icons in it, and on iOS a
+// reloaded icon is blank and narrow for a moment, so the line around it blinks and jumps
+const setInner = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
 const arm = el => { if (canArm && !el.querySelector(":scope > .hsw")) el.insertAdjacentHTML("beforeend", HSW); };
 const TICKS = ".tb-row button, .tb-toggle, .dd-list li[data-i], #reroll, #reroll-float, #theme, #sort button";
 let lastTick = 0;
@@ -1317,8 +1320,8 @@ function makeDropdown(rootId, getOptions, getValue, onChange, note = ""){
   let opts = [], active = 0;
   const paint = () => {
     opts = getOptions();
-    const o = opts.find(x => x.value === getValue()) || opts[0];
-    val.innerHTML = o ? (o.btn || o.html) : "";
+    const o = opts.find(x => x.value === getValue()) || opts[0], html = o ? (o.btn || o.html) : "";
+    if (val._html !== html) { val.innerHTML = html; val._html = html; }  // unchanged: leave it (a rewrite reloads the icon, which blinks on iOS)
     btn.setAttribute("aria-label", `${root.dataset.label}: ${o ? o.text : ""}`);
   };
   const fill = (scroll = true) => {
@@ -1570,7 +1573,17 @@ function renderTop(sh, m, s){
   ].filter(Boolean);
   // Swap only the pills that changed, so dragging a slider doesn't reload the icons in the others
   const box = $("tb-pills");
-  if (pills.length !== lastPills.length) { box.innerHTML = pills.join(""); fitPills(); }
+  if (pills.length !== lastPills.length) {  // one came or went: keep the others' elements (rebuilt icons blink on iOS)
+    const want = new Set(pills), kept = new Map(), old = [...box.children];
+    old.forEach((el, i) => { if (want.has(lastPills[i])) kept.set(lastPills[i], el); else el.remove(); });
+    let next = box.firstElementChild;  // the kept pills keep their order: walk them, adding new ones in between
+    for (const h of pills) {
+      const el = kept.get(h);
+      if (el) next = el.nextElementSibling;
+      else box.insertBefore(Object.assign(document.createElement("template"), { innerHTML: h }).content.firstElementChild, next);
+    }
+    fitPills();
+  }
   else pills.forEach((h, i) => {  // a replaced pill stays as short as the one it replaces
     if (h === lastPills[i]) return;
     const was = box.children[i].classList.contains("s"); box.children[i].outerHTML = h;
@@ -2065,10 +2078,10 @@ function renderReward(){
   const lc = $("launch-count");
   lc.classList.toggle("show", launches >= 2);  // the line always holds its space, so nothing below moves
   lc.innerHTML = `<span class="sep" aria-hidden="true">·</span><b>${N("r|launches", launches, "int")}</b> “missions” launched`;
-  $("reroll").innerHTML = $("reroll-float").innerHTML = `<img class="ship-ico" src="${icon(sh.icon)}" alt="">Relaunch${HSW}`;
+  for (const id of ["reroll", "reroll-float"]) setInner($(id), `<img class="ship-ico" src="${icon(sh.icon)}" alt="">Relaunch${HSW}`);
   if (!SORTS[state.sort]) state.sort = "tier";
   document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === state.sort)));
-  $("reward-sub").innerHTML = `One simulated return from ${state.star === 8 ? "an" : "a"} ${starTxt(state.star)} ${m.label.toLowerCase()} ${shipTag(sh)}${tgtPhrase()}.`;
+  setInner($("reward-sub"), `One simulated return from ${state.star === 8 ? "an" : "a"} ${starTxt(state.star)} ${m.label.toLowerCase()} ${shipTag(sh)}${tgtPhrase()}.`);
   $("share-haul").hidden = !reward;
   if (!reward) {
     $("reward-n").innerHTML = ""; lc.classList.remove("show");

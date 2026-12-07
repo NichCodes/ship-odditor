@@ -314,6 +314,22 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const before = await p.evaluate(() => launches); await p.click('#reroll'); const once = (await p.evaluate(() => launches)) - before;
     check(armed.every(Boolean) && JSON.stringify(r) === '[0,7,true,true]' && once === 1 && !errs.length,
       `iPhone haptics: controls carry a hidden switch, and a tap toggles it and acts once ${JSON.stringify([armed, r, once, errs])}`);
+    // Icons are only rebuilt when they change (a rebuilt icon blinks on iOS, and a line holding one jumps): none for an
+    // event tap or a slider step, and a relaunch rebuilds only the new tiles and list
+    const churn = await p.evaluate(async () => {
+      const gone = {}; new MutationObserver(ms => { for (const m of ms) for (const n of m.removedNodes) if (n.nodeType === 1) {
+        const c = (n.tagName === 'IMG' ? 1 : 0) + n.querySelectorAll('img').length; if (c) { const k = m.target.closest('[id]')?.id || '?'; gone[k] = (gone[k] || 0) + c; } } })
+        .observe(document.body, { subtree: true, childList: true });
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      state.target = '10'; render(); await wait(300);
+      for (const k in gone) delete gone[k];
+      document.getElementById('dcap').click(); await wait(100);
+      const z = document.getElementById('zerog'); z.value = 7; z.dispatchEvent(new Event('input', { bubbles: true })); await wait(100);
+      const settings = Object.keys(gone).length;
+      document.getElementById('reroll').click(); await wait(100);
+      return [settings, Object.keys(gone).sort()];
+    });
+    check(churn[0] === 0 && JSON.stringify(churn[1]) === '["reward-grid","reward-list"]', `icons aren't rebuilt when nothing about them changed ${JSON.stringify(churn)}`);
     await ctx.close();
   }
   // Phones: both buttons use the share sheet (stubbed: headless Chromium has none); a relaunch that brings a legendary

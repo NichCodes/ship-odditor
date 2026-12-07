@@ -241,6 +241,13 @@ to untargeted on failure.
   return plain text. Times use the fixed shape `1d 04h 05m`.
 - `setHTML(el, builder)` rebuilds a block only if its structure changed; otherwise it hands new values to the
   roller. Keys must be unique on the page.
+- **Don't rewrite markup holding icons unless it changed** (iPhone, Dec 2026): a rewritten `<img>` is blank and, with
+  `width:auto`, zero-wide until decoded, so on iOS the icon blinks and the line around it jumps. Dropdown buttons
+  (`paint`), the pills (only the ones that change are swapped, added, or removed), the simulator's heading line, and
+  Relaunch (`setInner`) all skip unchanged HTML; the smoke test checks that an event tap or a slider step rebuilds no
+  icons and a relaunch only the new tiles and list.
+- **Touch-size rules go after the rule they enlarge** (`@media (pointer:coarse)`): same specificity, so the later
+  base rule wins otherwise. Dropdown buttons' 42px sat above `.dd-btn` and never applied until Dec 2026.
 
 **Tier tables.** One column plan per view (`colPlan` → `<colgroup>`, `table-layout:fixed`), so every tier's
 columns line up and long names wrap. Widths in `COLW` were sized by sweeping every ship/length/star/target/
