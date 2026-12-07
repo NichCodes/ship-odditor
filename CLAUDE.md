@@ -307,10 +307,15 @@ or the simulator) fixed for ~1 s after a full render. Skipped while the top of t
 wheel, touch, or paging keys. `html.holding` turns off browser scroll anchoring during the hold.
 
 **Floating Relaunch.** Both buttons share `.fab`. The copy lives in a sticky dock at the end of the simulator
-(as tall as the button, so at the section end it sits below the list). When the real button crosses the
-toolbar, the copy flies between it and the corner (WAAPI, 420 ms, `fill: forwards`), re-aiming every scroll
-frame (`setKeyframes`) so it never flies past the button; `snapHide` hides it instantly after a flight back;
-`dock._want` tracks the wanted state. Otherwise, and with reduced motion, it fades.
+(as tall as the button, so at the section end it sits below the list). It comes out once the real button is 24px under
+the toolbar and goes back as soon as any of the button would show again (`dock._want`; the gap, where the button can't
+be seen either way, stops a slow scroll near the edge bouncing it, and the two never show at once). When the switch
+happens at the button, one button moves: out, the copy flies from where the real button is to the corner; back, the copy
+vanishes and the real button itself flies home from the corner (`flyHome`, WAAPI, 420 ms, z-index 7 on the way). Each
+flight is a transform relative to where it lands, so a scroll during it can't throw it off (an earlier version re-aimed a
+path every scroll frame, which lagged on iOS and flickered), and it starts from wherever the button is on screen;
+landing re-checks the wanted state, so turning back mid-flight carries on from there (owner's iPhone, Dec 2026).
+Otherwise, and with reduced motion, it fades.
 
 **Other pieces.**
 
@@ -319,7 +324,9 @@ frame (`setKeyframes`) so it never flies past the button; `snapHide` hides it in
   (`preloadIcons`).
 - `wireTooltip`: one tooltip for `[data-id]` (items), `[data-tip]` (text: column headers, research labels,
   mission card labels, target badge, Target label) and `[data-tipk]` (computed: the odds column). Wired on the
-  tables, simulator, toolbar, and mission card. Hover only for real mice; tap toggles on touch.
+  tables, simulator, toolbar, and mission card. Hover only for real mice; tap toggles on touch. A scroll closes it,
+  except a tip a tap or focus opened under something in the sticky toolbar, which follows it: turning on a capacity
+  event lengthens the mission card, and Safari's scroll to keep your place closed the tip just opened (Dec 2026).
 - Install panel (`#install`): only where the browser can install (iOS/iPadOS, Safari 17+ on Mac, Android
   browsers, Chrome/Edge/other Chromium desktop) and not already running standalone; opens by itself until
   dismissed. Title names the device; steps use Lucide glyphs in `.ui-key` chips; Chromium's

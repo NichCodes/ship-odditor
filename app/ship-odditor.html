@@ -1274,8 +1274,9 @@ function wireTooltip(){
   // Targets: item rows/tiles ([data-id]) and short explainers ([data-tip]: column headers, research labels,
   // mission card labels, the target badge)
   const SEL = "[data-tip],[data-tipk],[data-id]";
-  let shownTip = null;
+  let shownTip = null, anchor = null;  // anchor: the element a tap or focus opened it under
   const show = (el, x, y) => {
+    anchor = null;
     // A text tip can change under the pointer (the capacity event toggle's does when clicked)
     if (current !== el || (el.dataset.tip != null && el.dataset.tip !== shownTip)) {
       current = el; shownTip = el.dataset.tip;
@@ -1285,8 +1286,8 @@ function wireTooltip(){
     }
     tip.hidden = false; place(x, y);
   };
-  const showAtEl = el => { const r = el.getBoundingClientRect(); show(el, r.left, r.bottom - 8); };
-  const hide = () => { tip.hidden = true; current = null; };
+  const showAtEl = el => { const r = el.getBoundingClientRect(); show(el, r.left, r.bottom - 8); anchor = el; };
+  const hide = () => { tip.hidden = true; current = null; anchor = null; };
   for (const box of [$("tiers"), $("reward-grid"), $("reward-list"), $("controls"), document.querySelector(".mission")]) {
     // Hover only for real mice: phones fire a fake mouse move on every tap, which would fight the tap toggle
     box.addEventListener("pointermove", e => {
@@ -1310,7 +1311,12 @@ function wireTooltip(){
   // Tapping anywhere else closes it
   document.addEventListener("pointerdown", e => { lastPointer = Date.now(); if (!tip.hidden && !e.target.closest(SEL)) hide(); }, true);
   document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
-  addEventListener("scroll", hide, { passive: true });
+  // A scroll closes it, except one opened under something in the sticky toolbar, which doesn't move with the page: that
+  // one follows it. (Turning on a capacity event lengthens the mission card above, and Safari scrolls to keep your
+  // place, which used to close the tip the tap had just opened.)
+  addEventListener("scroll", () => {
+    if (!tip.hidden && anchor && anchor.isConnected && anchor.closest("#controls")) showAtEl(anchor); else hide();
+  }, { passive: true });
 }
 
 /* Accessible custom dropdown (native selects can't show ship icons) */
@@ -1975,36 +1981,46 @@ function updateFloat(){
   floatRaf = 0;
   const dock = $("float-dock"); if (!dock) return;
   const top = $("controls").getBoundingClientRect().bottom;
-  const btn = $("reroll").getBoundingClientRect(), sec = document.querySelector(".reward").getBoundingClientRect();
-  const fab = $("reroll-float");
-  // The flight path runs between the copy's resting place in the corner and the real button. The button moves
-  // while the page scrolls, so the path is re-aimed every frame; the copy can't fly past it.
-  const pathTo = b => { const d = dock.getBoundingClientRect(); return `translate(${b.left - (d.right - fab.offsetWidth)}px, ${b.top - (d.bottom - fab.offsetHeight)}px)`; };
-  const frames = (toCorner, b) => toCorner ? [{ transform: pathTo(b) }, { transform: "none" }] : [{ transform: "none" }, { transform: pathTo(b) }];
-  if (fab._fly) fab._fly.effect.setKeyframes(frames(fab._flyIn, btn));
-  const show = !!reward && btn.bottom < top && sec.bottom > top + 80;
-  // Compare with the wanted state, not the class: during a flight back the class is still "show"
-  if ((dock._want ?? false) === show) return;
+  const real = $("reroll"), fab = $("reroll-float");
+  const btn = real.getBoundingClientRect(), sec = document.querySelector(".reward").getBoundingClientRect();
+  // Out once the button is well under the toolbar (24px past its edge); back as soon as any of it would show again. The
+  // gap between the two, where the button can't be seen either way, keeps a slow scroll near the edge from sending it
+  // back and forth, and the two never show at once.
+  const want = dock._want ?? false;
+  const show = !!reward && sec.bottom > top + 80 && (want ? btn.bottom < top : btn.bottom < top - 24);
+  if (want === show) return;
   dock._want = show;
-  // Hide at once (no fade), so a hidden copy never lingers in the corner
-  const snapHide = () => { fab.style.transition = "none"; dock.classList.remove("show"); fab.offsetWidth; fab.style.transition = ""; };
-  const wasFlying = !!fab._fly;
-  if (fab._fly) { fab._fly.cancel(); fab._fly = null; fab.classList.remove("fly"); }
-  // When the switch happens at the real button (not at the end of the section), the copy flies between the
-  // button's place in the page and the corner, so it reads as the same button moving
-  const flies = !reduceMotion.matches && fab.animate && btn.bottom > top - btn.height * 2 && btn.top < innerHeight;
   dock.setAttribute("aria-hidden", String(!show));
   fab.tabIndex = show ? 0 : -1;
-  if (!flies) { if (!show && wasFlying) snapHide(); else dock.classList.toggle("show", show); return; }
-  fab.classList.add("fly"); dock.classList.add("show");
-  fab._flyIn = show;
-  fab._fly = fab.animate(frames(show, btn), { duration: 420, easing: "cubic-bezier(.3,.7,.2,1)", fill: "forwards" });
-  fab._fly.onfinish = () => {
-    const a = fab._fly; fab._fly = null; fab.classList.remove("fly");
-    if (show) dock.classList.add("show"); else snapHide();
-    a.cancel();  // drop the held end frame, so it can't keep the copy out of place later
-  };
+  // When the switch happens at the real button (not at the end of the section), one button moves between its place
+  // in the page and the corner: out, the copy flies from where the button is; back, the copy goes and the real
+  // button itself flies home from the corner. Each flight is a transform relative to where it ends (no path re-aimed
+  // while scrolling, which lagged and flickered), and starts from wherever the button is on screen, so turning back
+  // mid-flight carries on from there.
+  const flies = !reduceMotion.matches && !!fab.animate && btn.bottom > top - btn.height * 2 && btn.top < innerHeight;
+  const from = show ? btn : (dock.classList.contains("show") || fab._fly ? fab.getBoundingClientRect() : null);
+  stopFly(real); stopFly(fab);
+  if (show) {
+    if (!flies) { dock.classList.add("show"); return; }
+    fab.classList.add("fly"); dock.classList.add("show");
+    const rest = fab.getBoundingClientRect();
+    flyHome(fab, from.left - rest.left, from.top - rest.top, () => fab.classList.remove("fly"));
+  } else {
+    // The copy goes at once (no fade), so it never lingers in the corner
+    fab.style.transition = "none"; dock.classList.remove("show"); fab.offsetWidth; fab.style.transition = "";
+    if (!flies || !from) return;
+    const rest = real.getBoundingClientRect();
+    real.style.zIndex = "7";  // over the simulator's contents on the way, under the toolbar
+    flyHome(real, from.left - rest.left, from.top - rest.top, () => { real.style.zIndex = ""; });
+  }
 }
+// A flight that ends where the element rests: from (dx, dy) away to its own place
+function flyHome(el, dx, dy, done){
+  el._done = done;
+  el._fly = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.3,.7,.2,1)", fill: "backwards" });
+  el._fly.onfinish = () => { el._fly = null; el._done = null; done(); queueFloat(); };  // landed: check it's still wanted
+}
+function stopFly(el){ if (el._fly) { el._fly.cancel(); el._fly = null; const d = el._done; el._done = null; d && d(); } }
 const queueFloat = () => { if (!floatRaf) floatRaf = requestAnimationFrame(updateFloat); };
 addEventListener("scroll", queueFloat, { passive: true });
 addEventListener("resize", queueFloat);
