@@ -16,7 +16,8 @@ page is built, and which design decisions are settled.
 - **UI and logic** live in one file: `app/ship-odditor.html` (CSS, HTML, and JS together). `tools/build_pwa.py`
   wraps it into the site in `docs/`.
 - **No third-party requests.** Data, images, icons, and fonts all ship as files next to the page, so the app works
-  offline and nothing leaves the visitor's device. The page has a Content Security Policy that only allows the
+  offline. All the live site sends is an anonymous visit count and page-speed measurements (Vercel Web Analytics
+  and Speed Insights), to its own address. The page has a Content Security Policy that only allows the
   site itself; inline scripts are allowed by hash, recomputed on every build, so just rebuild after editing.
 - **Item text goes into the page as HTML**, so `tools/build_data.py` refuses upstream text containing `< > & "`.
   Never put user input into HTML.

@@ -99,9 +99,18 @@ Authentication (Standard Protection: every deployment address asks for a login e
 the nich.codes rewrite needs open). Vercel doesn't build a commit it has already deployed, so a branch at the same
 commit as `main` gets no preview: give it a new commit. `vercel.json` also sends security headers and `no-cache` on
 `sw.js`. Cloudflare fronts nich.codes (the owner's zone, Free plan); it passes `sw.js` through uncached
-(`cf-cache-status: MISS`, checked Dec 2026).
-**Analytics:** Vercel Web Analytics (owner, Dec 2026), loaded only on nich.codes from `/odditor/_vercel/insights/...`
-so the counts go to this project; `beforeSend` drops query and hash. Cookieless, no ids; the intro says so.
+(`cf-cache-status: MISS`, checked Dec 2026). **Cloudflare must not edit the page:** the service worker checks every
+file against its build hash, the page included, so an injected script makes the install fail (it did on nich.codes
+until 7 Dec 2026: no offline app there). So a Configuration Rule, "Ship Odditor: serve /odditor/ untouched", turns off
+Cloudflare's Web Analytics beacon (RUM), email obfuscation, HTTPS rewrites, server-side excludes, hotlink protection,
+and Rocket Loader for `nich.codes/odditor*`, and the zone's Bot "JavaScript detections" are off (zone-wide only; they
+injected a script into every HTML page; Bot Fight Mode is off, so nothing used them). Zone SSL is Full (strict) and
+TLS 1.2 minimum (Vercel's certificates for nich.codes and www verified first). To check: the page from
+`https://nich.codes/odditor/` and from `https://ship-odditor.vercel.app/` must be byte-identical.
+**Analytics:** Vercel Web Analytics and Speed Insights (owner, Dec 2026), loaded only on nich.codes from
+`/odditor/_vercel/insights/...` and `/odditor/_vercel/speed-insights/...`, each with its endpoint there too
+(`data-endpoint`; Speed Insights' default endpoint is the domain's root, which would reach the portfolio), so the data
+goes to this project; one `beforeSend` drops query and hash for both. Cookieless, no ids; the intro says so.
 **Tools:** Vercel CLI (logged in as nichcodes; outside the sandbox; `vercel api` reads the REST API), the Vercel MCP
 (deployments, routes), the Cloudflare MCP (the nich.codes zone), and `gh` (accounts per repo).
 
@@ -365,7 +374,8 @@ Otherwise, and with reduced motion, it fades.
   rarity colours; light icon on `#f3f5f8` with light ones. Installed apps use the dark icon; the favicon follows
   the system theme.
 - **Intro.** One short paragraph (what it covers, from player-logged missions, adjusts to research, simulates
-  rewards, everything runs on your device and the only thing sent is an anonymous visit count, with no cookies). `SHARE_DESC` in `build_pwa.py` (meta, link previews, manifest, structured data) should match it.
+  rewards, everything runs on your device and all it sends is an anonymous visit count and page-speed measurements, with
+  no cookies). `SHARE_DESC` in `build_pwa.py` (meta, link previews, manifest, structured data) should match it.
 - **Colours.** Rarity: common grey, rare blue, epic purple, legendary orange. Target green `--tgt` (= `--ok`)
   `#299b4f` / `#68c77f`: hue 150 at the rarity colours' average OKLCH lightness and chroma. Tier pills in the
   reward list are coloured by the row's rarity, not the tier.
@@ -457,7 +467,8 @@ Otherwise, and with reduced motion, it fades.
 
 - **No third-party requests.** Fonts, data, icons, and scripts are all served from the site, so the app works
   fully offline once installed and no visitor data goes anywhere else. Keep it that way. The one thing sent is
-  Vercel Web Analytics' anonymous page view, to the site's own `/odditor/_vercel/insights` (see "Hosting").
+  Vercel Web Analytics' anonymous page view and Speed Insights' page-speed measurements, to the site's own
+  `/odditor/_vercel/...` (see "Hosting").
 - **Content Security Policy** (meta tag, built with the page's script hashes; `vercel.json` adds frame-ancestors,
   object-src, and base-uri as a header): everything `'self'`, inline scripts
   allowed only by their SHA-256 hashes (computed by `build_pwa.py` on every build), inline style attributes
@@ -516,8 +527,8 @@ Otherwise, and with reduced motion, it fades.
   and saying what changed, the note staying at least 3 s, and works offline; a target picked after a takeover reloads into the new version); links (open their
   view with research and all and leave the address clean, a shorter code keeps the rest, `#sim`, unknown values
   ignored, a copied link opens the same view in a fresh browser); sharing (desktop copies the link and saves a 1080 px
-  haul PNG; phones use the share sheet, stubbed); visit counts (served as https://nich.codes/odditor/ by routing, the
-  analytics script loads from the app's folder and drops query and hash; nowhere else does it load); view transitions for theme and ship; one buzz when a relaunch brings
+  haul PNG; phones use the share sheet, stubbed); visit counts and page speed (served as https://nich.codes/odditor/ by
+  routing, both scripts load from the app's folder, report there, and drop query and hash; nowhere else do they load); view transitions for theme and ship; one buzz when a relaunch brings
   a legendary; haptic taps (Android's 5 ms tick; on an emulated iPhone, every control carries a hidden switch that a tap
   toggles while the control acts once); the Stars stepper (steps, stops at the ends, a plain dropdown when narrow); the
   target's ×; pills on one line, shortened only as needed; manifest shortcuts, screenshots, and launch screens served at their stated sizes; storage persistence

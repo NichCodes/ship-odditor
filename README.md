@@ -36,8 +36,8 @@ rewards.
 - **Always current**: the drop data refreshes daily, and installed copies update themselves.
 - **Installs as an app and works offline**, with home-screen shortcuts to the newest ships and the simulator
   (long-press the icon). Light and dark themes, phone-friendly, keyboard and screen-reader
-  accessible. No accounts, no cookies, no third-party requests: everything runs on your device, and the only thing
-  it sends is an anonymous visit count.
+  accessible. No accounts, no cookies, no third-party requests: everything runs on your device, and all
+  it sends is an anonymous visit count and page-speed measurements (Vercel Web Analytics and Speed Insights).
 
 ## Use it
 

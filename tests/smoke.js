@@ -284,9 +284,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(errs.length === 0, `links and sharing: no script errors ${errs.join(' | ')}`);
     await ctx.close();
   }
-  // Visit counts: Vercel Web Analytics loads only on nich.codes, from the app's own folder, and sends each address
-  // without its query or hash. The build is served here as https://nich.codes/odditor/ by routing; the analytics
-  // script is a stub that reports what the page set up.
+  // Visit counts and page speed: Vercel Web Analytics and Speed Insights load only on nich.codes, from the app's own
+  // folder, with endpoints there too, and send each address without its query or hash. The build is served here as
+  // https://nich.codes/odditor/ by routing; each script is a stub that reports what the page set up for it.
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }); const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push(e.message));
@@ -295,20 +295,23 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       const u = new URL(r.request().url());
       if (u.pathname.startsWith('/odditor/_vercel/')) {
         asked.push(u.pathname);
-        return r.fulfill({ contentType: 'text/javascript', body: 'window.__va = { endpoint: document.currentScript.dataset.endpoint, '
-          + 'sent: window.vaq.find(a => a[0] === "beforeSend")[1]({ type: "pageview", url: location.origin + "/odditor/?x=1#a2" }) };' });
+        const [k, q, ev] = u.pathname.includes('speed-insights') ? ['__si', 'siq', 'vital'] : ['__va', 'vaq', 'pageview'];
+        return r.fulfill({ contentType: 'text/javascript', body: `window.${k} = { endpoint: document.currentScript.dataset.endpoint, `
+          + `sent: window.${q}.find(a => a[0] === "beforeSend")[1]({ type: "${ev}", url: location.origin + "/odditor/?x=1#a2" }) };` });
       }
       if (!u.pathname.startsWith('/odditor/')) return r.fulfill({ status: 404, body: '' });
       const rsp = await fetch(srv.url + u.pathname.slice('/odditor/'.length));
       return r.fulfill({ status: rsp.status, contentType: rsp.headers.get('content-type') || 'application/octet-stream', body: Buffer.from(await rsp.arrayBuffer()) });
     });
-    await p.goto('https://nich.codes/odditor/'); await p.waitForFunction(() => window.__va, null, { timeout: 15000 });
-    const va = await p.evaluate(() => window.__va);
-    check(JSON.stringify(asked) === '["/odditor/_vercel/insights/script.js"]' && va.endpoint === '/odditor/_vercel/insights' && va.sent.url === 'https://nich.codes/odditor/',
-      `on nich.codes, visit counts load from the app's folder and drop query and hash ${JSON.stringify([asked, va])}`);
+    await p.goto('https://nich.codes/odditor/'); await p.waitForFunction(() => window.__va && window.__si, null, { timeout: 15000 });
+    const [va, si] = await p.evaluate(() => [window.__va, window.__si]);
+    check(JSON.stringify(asked.sort()) === '["/odditor/_vercel/insights/script.js","/odditor/_vercel/speed-insights/script.js"]'
+      && va.endpoint === '/odditor/_vercel/insights' && va.sent.url === 'https://nich.codes/odditor/'
+      && si.endpoint === '/odditor/_vercel/speed-insights/vitals' && si.sent.url === 'https://nich.codes/odditor/' && si.sent.type === 'vital',
+      `on nich.codes, visit counts and page speed load from the app's folder, report there, and drop query and hash ${JSON.stringify([asked, va, si])}`);
     check(errs.length === 0, `on nich.codes: no script errors ${errs.join(' | ')}`);
     const local = await ctx.newPage(); await local.goto(srv.url); await local.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0, null, { timeout: 15000 });
-    check(await local.evaluate(() => typeof window.va === 'undefined' && !document.querySelector('script[src*="_vercel"]')), 'elsewhere, no visit counts are loaded');
+    check(await local.evaluate(() => typeof window.va === 'undefined' && typeof window.si === 'undefined' && !document.querySelector('script[src*="_vercel"]')), 'elsewhere, neither is loaded');
     await ctx.close();
   }
   // iPhone haptics: with no vibration but switch inputs (as in Safari on an iPhone), the settings and Relaunch carry a

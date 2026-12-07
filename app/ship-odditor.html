@@ -603,7 +603,7 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
         <button type="button" class="theme-btn" id="theme" aria-label="Theme: Auto"><span id="theme-icon" aria-hidden="true"></span></button>
       </div>
     </div>
-    <p class="lede">Drop odds for every Egg, Inc. ship, mission length, target, and star level, measured from player-logged missions. Adjusts to your Zero-G and FTL research, and simulates a launch's rewards. Everything runs on your device; the only thing it sends is an anonymous visit count, with no cookies.</p>
+    <p class="lede">Drop odds for every Egg, Inc. ship, mission length, target, and star level, measured from player-logged missions. Adjusts to your Zero-G and FTL research, and simulates a launch's rewards. Everything runs on your device; all it sends is an anonymous visit count and page-speed measurements, with no cookies.</p>
     <p class="lede-meta">
       <button type="button" class="lede-link" id="install-link" aria-controls="install" aria-expanded="false" hidden>Can be installed to your device.</button>
       <span class="lede-installed icon-text" id="install-status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>Installed to your device.</span>
@@ -2504,18 +2504,22 @@ function afterTables(fn){
     if (document.querySelector("#tiers > section.tier") || performance.now() - t0 > 5000) fn(); else requestAnimationFrame(wait);
   })();
 }
-// Visit counts: Vercel Web Analytics, on the live site only. Cookieless, with no ids. The script and its endpoint are
-// under the app's own folder (/odditor/_vercel/...), since nich.codes passes /odditor/ through to this project, so the
-// counts go to this project and no other site is contacted. Each address is sent without its query or hash.
+// Visit counts and page speed: Vercel Web Analytics and Speed Insights, on the live site only. Cookieless, with no ids.
+// Both scripts and their endpoints are under the app's own folder (/odditor/_vercel/...), since nich.codes passes
+// /odditor/ through to this project, so the data goes to this project and no other site is contacted (Speed Insights'
+// default endpoint is the domain's root, which would reach the portfolio instead). Each address is sent without its
+// query or hash.
 if (location.hostname === "nich.codes") {
   const base = new URL("_vercel/", location.href).pathname;
+  const bare = e => { try { const u = new URL(e.url); u.search = ""; u.hash = ""; return { ...e, url: u.href }; } catch { return null; } };
   window.va = window.va || function(){ (window.vaq = window.vaq || []).push(arguments); };
-  window.va("beforeSend", e => {
-    try { const u = new URL(e.url); u.search = ""; u.hash = ""; return { ...e, url: u.href }; } catch { return null; }
-  });
-  const s = document.createElement("script");
-  s.defer = true; s.src = base + "insights/script.js"; s.dataset.endpoint = base + "insights";
-  document.head.append(s);
+  window.si = window.si || function(){ (window.siq = window.siq || []).push(arguments); };
+  window.va("beforeSend", bare); window.si("beforeSend", bare);
+  for (const [path, endpoint] of [["insights/script.js", "insights"], ["speed-insights/script.js", "speed-insights/vitals"]]) {
+    const s = document.createElement("script");
+    s.defer = true; s.src = base + path; s.dataset.endpoint = base + endpoint;
+    document.head.append(s);
+  }
 }
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {

@@ -5,8 +5,8 @@ All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are
 ## 1.5.0 (2026-12-07)
 
 - Renamed to **Ship Odditor**.
-- Anonymous visit counts (Vercel Web Analytics), on the live site only: no cookies and no ids, and each address is
-  sent without its share code.
+- Anonymous visit counts and page-speed measurements (Vercel Web Analytics and Speed Insights), on the live site only:
+  no cookies and no ids, and each address is sent without its share code.
 - On phones, the settings fit without cutting anything off, even at 320 px: Length and Stars share a row, and Stars is
   a − / + stepper (tap the number to jump to any level).
 - An × clears the target.
