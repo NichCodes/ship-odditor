@@ -157,7 +157,17 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         const fab = document.getElementById('reroll-float'); return !!fab._fly || fab.getAnimations().length > 0;
       });
       check(flew, 'floating Relaunch flies in from the button');
-      // The × beside the target's arrow clears it, and is there only while a target is set
+      // At 1280px the toolbar's first row stays on one line whatever the target (the button stops at its max width)
+      if (name === 'desktop') {
+        const row = await p.evaluate(async () => {
+          const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }, odds = document.getElementById('odds').closest('.tb-slider'), wraps = [];
+          state.ship = 'atreggies'; state.len = 2;
+          for (const t of Object.keys(DATA.targets)) { state.target = t; render(); await new Promise(r => requestAnimationFrame(r)); if (curTgt && Math.abs(mid(odds) - mid(document.getElementById('ship-group'))) > 4) wraps.push(DATA.targets[t].n); }
+          return wraps;
+        });
+        check(row.length === 0, `desktop: the toolbar's first row fits on one line with every target ${JSON.stringify(row)}`);
+      }
+      // The × in place of the target's arrow clears it, and is there only while a target is set
       await p.evaluate(() => { state.ship = 'atreggies'; state.target = '10'; render(); scrollTo(0, 0); });
       await p.waitForFunction(() => curTgt === '10', null, { timeout: 10000 });
       const clr = await p.evaluate(() => [!document.getElementById('tgt-clear').hidden]);

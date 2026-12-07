@@ -143,7 +143,7 @@ h2{font-size:var(--fs-h2);font-weight:600}
    layer above the tables scrolling under it rather than part of them */
 .controls.stuck{border-bottom-color:var(--tb-edge);box-shadow:0 8px 14px -8px var(--tb-shadow)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
-.tb-row{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.tb-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .tb-mission{padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
@@ -173,7 +173,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* Custom range sliders. --f is the 0-1 position (set from script) so the track fills up to the thumb.
    Zero-G and FTL are epic-research purple; the odds slider runs common → rare → epic → legendary. */
 .tb-slider input[type=range]{--tw:16px;--f:1;--thumb:var(--epic);--track:var(--epic);--rest:var(--line);
-  -webkit-appearance:none;appearance:none;width:72px;height:22px;margin:0;background:transparent;cursor:pointer}
+  -webkit-appearance:none;appearance:none;width:68px;height:22px;margin:0;background:transparent;cursor:pointer}
 .tb-slider input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;
   background:linear-gradient(90deg, transparent calc(var(--tw) / 2 + (100% - var(--tw)) * var(--f)), var(--rest) 0), var(--track)}
 .tb-slider input[type=range]::-moz-range-track{height:6px;border-radius:999px;
@@ -284,14 +284,16 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
   #tb-mission .stepper .dd-btn{border-inline:0;border-radius:7px;justify-content:flex-start}
   .stepper .dd-btn .chev{display:block}
 }
-/* Clear the target: an × beside the arrow while a target is set (the rest of the button still opens the list) */
-.dd-clear{position:absolute;top:50%;right:28px;transform:translateY(-50%);z-index:1;display:grid;place-items:center;width:28px;height:28px;padding:0;
+/* Clear the target: while one is set, an × takes the arrow's place at the end (the rest of the button still opens the
+   list); taking its place rather than adding one keeps the wide toolbar's first row on one line */
+.dd-clear{position:absolute;top:50%;right:4px;transform:translateY(-50%);z-index:1;display:grid;place-items:center;width:28px;height:28px;padding:0;
   border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
 .dd-clear:hover{color:var(--fg);background:color-mix(in srgb, var(--fg) 9%, transparent)}
 .dd-clear:focus-visible{outline:2px solid var(--accent);outline-offset:0}
 .dd-clear svg{width:16px;height:16px}
-.dd:has(> .dd-clear:not([hidden])) .dd-val{padding-right:30px}  /* the name ends before the × */
-@media (pointer:coarse){ .dd-clear{width:36px;height:36px;right:24px} .dd:has(> .dd-clear:not([hidden])) .dd-val{padding-right:36px} }
+.dd:has(> .dd-clear:not([hidden])) .dd-btn .chev{visibility:hidden}
+.dd:has(> .dd-clear:not([hidden])) .dd-val{padding-right:8px}  /* the name ends before the × (wider than the arrow) */
+@media (pointer:coarse){ .dd-clear{width:36px;height:36px;right:2px} .dd:has(> .dd-clear:not([hidden])) .dd-val{padding-right:14px} }
 /* iOS haptics (see "Haptics" in the script): a label holding a hidden switch over each control; a finger toggling it
    ticks, and its click goes on to the control. A drag starting on one still scrolls. */
 .hsw{position:absolute;inset:0;z-index:1;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:inherit}
@@ -312,7 +314,7 @@ button:disabled .hsw{display:none}  /* a disabled control neither ticks nor acts
 .dd-btn .dd-val .ship-ico{height:22px;max-width:30px;vertical-align:middle;flex:none}
 .dd-btn .chev{width:16px;height:16px;flex:none;color:var(--muted);margin-left:auto;transition:transform .15s}
 .dd-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
-#ship-dd .dd-btn{min-width:212px} #len-dd .dd-btn{min-width:0} #tgt-dd .dd-btn{min-width:150px;max-width:220px}
+#ship-dd .dd-btn{min-width:212px} #len-dd .dd-btn{min-width:0} #tgt-dd .dd-btn{min-width:150px;max-width:192px}  /* 192: the first row fits 1280px with any target, with room for Linux's wider fonts */
 .dd-btn:disabled{cursor:not-allowed;opacity:.55} .dd-btn:disabled:hover{border-color:var(--line)}
 .dd .item-ico,.dd .tgt-none{height:22px;width:22px;margin-right:8px;flex:none;vertical-align:middle}
 .dd-list .item-ico,.dd-list .tgt-none{height:26px;width:26px}
@@ -398,10 +400,17 @@ td.r0,td.r1,td.r2,td.r3{font-weight:700}
 .notes ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .notes a{color:var(--accent)}
 .notes .tgt-mark{vertical-align:-.15em;margin:0 4px 0 0}
-.site-foot{font-size:var(--fs-small);color:var(--muted);line-height:1.5;padding:14px 2px 0;border-top:1px solid var(--line);display:grid;gap:5px}
+/* Footer: a card like Nerd Stuff, quieter (small text). The name and version with the credit, the sources as labeled
+   rows (side by side where there's room, stacked on phones), then the data date. Labels are the darker text color,
+   like Nerd Stuff's lead terms. */
+.site-foot{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:var(--fs-small);color:var(--muted);line-height:1.5;display:grid;gap:10px}
 .site-foot p{margin:0}
-.site-foot a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
-.site-foot a:hover{color:var(--accent)}
+.site-foot a{color:var(--accent);text-underline-offset:2px}
+.foot-lead b{font-family:var(--font-display);font-weight:600;color:var(--fg);letter-spacing:.01em}
+.credits{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 18px;margin:0}
+.credits dt{color:var(--fg)}
+.credits dd{margin:0;text-wrap:pretty}
+@media (max-width:560px){ .credits{grid-template-columns:minmax(0,1fr);gap:0} .credits dd + dt{margin-top:6px} }
 /* Rates that rest on fewer than 5 sightings */
 .rough,.rough .n{opacity:.62;text-decoration:underline dotted;text-underline-offset:3px}
 .rough .n{opacity:1}
@@ -769,10 +778,14 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
     </ul>
   </section>
 
-  <footer class="site-foot">
-    <p>Ship Odditor is an open-source project by <a href="https://nich.codes/" target="_blank" rel="noopener">NichCodes</a> · <a href="https://github.com/NichCodes/ship-odditor" target="_blank" rel="noopener">Source on GitHub</a></p>
-    <p>Sources: drop counts from Menno's <a href="https://wasmegg-carpet.netlify.app/rockets-tracker/" target="_blank" rel="noopener">drop data tool</a> as published by the <a href="https://wasmegg-carpet.netlify.app/artifact-explorer/" target="_blank" rel="noopener">wasmegg-carpet artifact explorer</a>; mission parameters, item data, and images from <a href="https://github.com/carpetsage/egg" target="_blank" rel="noopener">carpetsage/egg</a> and <a href="https://github.com/carpetsage/eggincassets" target="_blank" rel="noopener">carpetsage/eggincassets</a>; theme icons from <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC License); fonts Chakra Petch and Atkinson Hyperlegible (SIL Open Font License).</p>
-    <p>Version __APP_VERSION__ · Data updated <span id="data-date"></span> · Not affiliated with Auxbrain.</p>
+  <footer class="site-foot" aria-label="About Ship Odditor">
+    <p class="foot-lead"><b>Ship Odditor</b> __APP_VERSION__ · an open-source project by <a href="https://nich.codes/" target="_blank" rel="noopener">NichCodes</a> · <a href="https://github.com/NichCodes/ship-odditor" target="_blank" rel="noopener">Source on GitHub</a></p>
+    <dl class="credits">
+      <dt>Drop counts</dt><dd>Menno's <a href="https://wasmegg-carpet.netlify.app/rockets-tracker/" target="_blank" rel="noopener">drop data tool</a>, as published by the <a href="https://wasmegg-carpet.netlify.app/artifact-explorer/" target="_blank" rel="noopener">wasmegg-carpet artifact explorer</a></dd>
+      <dt>Game data</dt><dd>Mission parameters, item data, and images from <a href="https://github.com/carpetsage/egg" target="_blank" rel="noopener">carpetsage/egg</a> and <a href="https://github.com/carpetsage/eggincassets" target="_blank" rel="noopener">carpetsage/eggincassets</a></dd>
+      <dt>Icons and fonts</dt><dd><a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC License); Chakra Petch and Atkinson Hyperlegible (SIL Open Font License)</dd>
+    </dl>
+    <p class="foot-meta">Drop data updated <span id="data-date"></span> · Not affiliated with Auxbrain.</p>
   </footer>
   <div class="update-note" id="update-note" role="status" hidden></div>
 </div>

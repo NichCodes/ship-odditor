@@ -375,8 +375,9 @@ Otherwise, and with reduced motion, it fades.
   art mostly points down-right).
 - **Sliders.** Zero-G and FTL purple (epic research). The Odds slider (1-99%, default 50%) is one solid colour that
   shifts blue → purple → orange (oklch mix) with its value.
-- **Clearing the target** (owner, Dec 2026): while a target is set, an × (`#tgt-clear`) sits beside the dropdown's
-  arrow and sets it back to None; a tap anywhere else on the dropdown still opens the list.
+- **Clearing the target** (owner, Dec 2026): while a target is set, an × (`#tgt-clear`) takes the place of the
+  dropdown's arrow and sets it back to None; a tap anywhere else on the dropdown still opens the list. (Beside the arrow
+  it made the button 30px wider and wrapped the toolbar's first row.)
 - **Capacity event toggle.** An unlabelled square button between Target and Zero-G with the game's capacity
   event icon (`icon_afx_chest_2.webp`, added to `copy_icons.py`). Each click goes off → 2× → 3× → off (real events are
   almost all 2×; there has been one 3×). 2× fills it rare blue, 3× epic purple. Capacity follows everywhere (it takes
@@ -389,9 +390,10 @@ Otherwise, and with reduced motion, it fades.
   border darkens (`--tb-edge`) and it casts a soft shadow (`--tb-shadow`), so it reads as a layer over the tables.
 - **Toolbar.** One sticky toolbar, sticky only through the tables and simulator (`.stick-span` wraps them; it
   scrolls away before Nerd Stuff and comes back on the way up): row 1 Ship, Length, Target, capacity event toggle,
-  Zero-G, FTL, Odds (one line from 1280 px, even
-  with the longest target name; wraps below that); row 2 Stars, Items, Rarity. Kept compact for vertical space:
-  the Length button shows only the length, slider tracks are 72 px, the page is at most 1280 px wide. On phones
+  Zero-G, FTL, Odds (one line from 1280 px with any target, checked by the smoke test: the Target button stops at
+  192px, longer names end in an ellipsis, and gaps are 10px; wraps below that); row 2 Stars, Items, Rarity. Kept compact
+  for vertical space: the Length button shows only the length, slider tracks are 68 px (72 until Dec 2026, when the
+  row no longer fit), the page is at most 1280 px wide. On phones
   and short landscape screens (same breakpoint as the icon-only tables), everything folds behind one summary
   button showing every setting as a pill (`tbPill`; ship, length, target, stars, items, rarity when filtered,
   Zero-G, FTL, odds), on one line, never wrapping (owner, Dec 2026): full labels where the row has room, and where it
@@ -435,8 +437,10 @@ Otherwise, and with reduced motion, it fades.
   `.hsw`); the label's own click is stopped and the switch's click goes on to the control, which acts once. Disabled
   controls hide theirs. Markup rebuilt from templates (Relaunch, the star buttons, dropdown options) includes `HSW`.
   Sliders don't tap.
-- **Nerd Stuff** (was "How to read this") at the bottom, then a three-line footer: credit and GitHub link;
-  sources; data date and "Not affiliated with Auxbrain".
+- **Nerd Stuff** (was "How to read this") at the bottom, then the footer, a card like Nerd Stuff in small text (owner,
+  Dec 2026): the name and version with the credit and GitHub link; the sources as labeled rows (`dl.credits`: Drop
+  counts, Game data, Icons and fonts; side by side where there's room, stacked under 560px); then the data date
+  (`#data-date`, filled at runtime) and "Not affiliated with Auxbrain".
 - **Text style.** Oxford comma in user-facing lists. Words inside running text match it in case, size, and
   weight; only bold figures differ (`--fs-inline`). Text that sits with an icon (ship/item mentions, the
   "target" word, install chips, "Installed to your device.") is marked by the icon alone, not uppercase or
