@@ -2,6 +2,12 @@
 
 All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are UTC.
 
+## 1.6.0 (2026-12-08)
+
+- A new footer: the name with a GitHub badge showing the version, a byline with the date of the drop data, the sources
+  in labeled columns, and a closing line.
+- Fixed on iPhone: link underlines in the footer and Nerd Stuff ran through the letters below the line.
+
 ## 1.5.1 (2026-12-08)
 
 - The page no longer jumps while it loads: the mission card keeps its size until the drop data arrives, and the install
