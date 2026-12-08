@@ -228,8 +228,16 @@ back to untargeted on failure.
 **Two render paths** (the main performance design):
 
 - `render()`: the **full** rebuild, used by dropdowns, stars, Items, Rarity, and the initial load. It calls
-  `renderTop()` (toolbar readouts, mission card, captions), rebuilds `#tiers`, then `flipRows`, `renderReward`,
-  `holdView`.
+  `renderTop()` (toolbar readouts, mission card, captions), updates `#tiers` in place (`placeTiers`), then
+  `layOutAbove`, `flipRows`, `renderReward`, `holdView`.
+  - `placeTiers` keeps each tier's section, its column labels while the columns stay the same (a sideways scroll
+    survives), and the item cell of every row that stays (its icon isn't reloaded: on iOS a whole table of reloaded
+    icons flashed). Rows are otherwise built afresh; their numbers roll from the old values by key.
+  - `layOutAbove` lays out the tables above the anchor for one frame (`content-visibility: visible`), so their new
+    heights land at once, under `holdView`. Skipped, they kept their old heights until you scrolled back up, and Safari
+    jumped by up to ~900 px (Chrome's scroll anchoring hid it; WebKit reports anchoring but still jumped).
+  - Only tables on screen ease to a new height (`flipRows`). One above the screen used to ease for 300 ms, moving the
+    page under you; a touch in that time ended the hold and left you elsewhere.
 - `renderValues()`: the **light** path for the three sliders, queued with `schedule("values")` (at most once per
   frame). Sliders never change which rows exist, so it patches numbers in place:
   - `patchTiers` → `patchSection` → `valueFor(key)` recomputes each number from its key (`t<tier>|all`,

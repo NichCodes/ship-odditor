@@ -7,6 +7,9 @@ All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are
 - A new footer: the name with a GitHub badge showing the version, a byline with the date of the drop data, the sources
   in labeled columns, and a closing line.
 - Fixed on iPhone: link underlines in the footer and Nerd Stuff ran through the letters below the line.
+- Fixed on phones: changing the ship, mission length, stars, target, or filters no longer makes the tables flash or
+  moves you on the page, including when you scroll back up afterward. Rows that stay keep their icons and slide to
+  their new places.
 
 ## 1.5.1 (2026-12-08)
 

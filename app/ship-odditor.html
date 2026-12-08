@@ -1904,20 +1904,20 @@ function render(){
     const inTier = [...allIds].filter(id => DATA.items[id].c === state.cat && DATA.items[id].t === t);
     const rows = inTier.filter(id => lam(id, r, s) > 0).sort((a, b) => lam(b, r, s) - lam(a, r, s));
     if (!inTier.length) {
-      out.push(`<section class="tier" data-t="${t}"><div class="tier-head"><h2>Tier ${t}</h2>${tgtLine(t, true)}</div><div class="empty">This mission doesn't drop tier ${t} ${what}.</div></section>`);
+      out.push({ t, head: () => `<h2>Tier ${t}</h2>${tgtLine(t, true)}`, body: `<div class="empty">This mission doesn't drop tier ${t} ${what}.</div>` });
       continue;
     }
     const everAt = id => { for (let k = 0; k <= sh.maxStars; k++) if (lam(id, r, k) > 0) return true; return false; };
     if (!rows.length) {
       const ever = inTier.some(everAt);
-      out.push(`<section class="tier" data-t="${t}"><div class="tier-head"><h2>Tier ${t}</h2>${tgtLine(t, true)}</div><div class="empty">${ever ? `No ${rarLabel}tier ${t} ${what} drop at ${s}★. Try another star level.` : `Tier ${t} ${what} never drop as ${rarLabel.trim()} from this mission.`}</div></section>`);
+      out.push({ t, head: () => `<h2>Tier ${t}</h2>${tgtLine(t, true)}`, body: `<div class="empty">${ever ? `No ${rarLabel}tier ${t} ${what} drop at ${s}★. Try another star level.` : `Tier ${t} ${what} never drop as ${rarLabel.trim()} from this mission.`}</div>` });
       continue;
     }
     const lams = rows.map(id => lamEff(id, r, s));
     const allOne = lams.reduce((p, l) => p * P(l), 1);
     // Launches for the selected odds of having seen everything in this tier
     const kAll = launchesToSeeAll(lams, state.odds / 100);
-    const seeAll = `<b>${N(`t${t}|see`, kAll, "launch", kAll == null ? null : launchesNote(kAll))}</b>`;
+    const seeAll = () => `<b>${N(`t${t}|see`, kAll, "launch", kAll == null ? null : launchesNote(kAll))}</b>`;
     const odds = `<span class="odds-txt">${state.odds}</span>% in`;
     const notYet = inTier.filter(id => !(lam(id, r, s) > 0) && everAt(id)).map(itemTag);
 
@@ -1941,21 +1941,20 @@ function render(){
         return `<tr data-id="${id}"${isTgt(id) ? ' class="tgt"' : ""}>${itemCell(id)}<td${rough(id, r, s, `b${r}`)}>${N(`${id}|per|${r}`, l, "num")}</td><td${rough(id, r, s, `r${r} b${r}`)}>${N(`${id}|p|${r}`, P(le), "pct")}</td><td${rough(id, r, s, `b${r}`)}>${N(`${id}|k|${r}`, kAt(le), "k")}</td><td class="dim">${N(`${id}|sh|${r}`, part, "pct")}</td><td>${strip(id, r)}</td></tr>`;
       }).join("");
     }
-    out.push(`<section class="tier" data-t="${t}" aria-labelledby="h-t${t}">
-      <div class="tier-head">
-        <h2 id="h-t${t}">Tier ${t} <span class="dim tier-n">· ${N(`t${t}|n`, rows.length, "int")} ${rarLabel}${what}</span></h2>
+    out.push({ t, label: `h-t${t}`,
+      head: () => `<h2 id="h-t${t}">Tier ${t} <span class="dim tier-n">· ${N(`t${t}|n`, rows.length, "int")} ${rarLabel}${what}</span></h2>
         <div class="summary dots">
           <span>All in one launch: <b>${N(`t${t}|all`, allOne, "pct")}</b></span>
-          ${(tg => `<span>${oddsAt()}: all in ${seeAll}${tg.startsWith(",") ? tg + "</span>" : "</span>" + tg}`)(tgtLine(t))}
+          ${(tg => `<span>${oddsAt()}: all in ${seeAll()}${tg.startsWith(",") ? tg + "</span>" : "</span>" + tg}`)(tgtLine(t))}
         </div>
-        ${notYet.length ? `<div class="summary dots"><span>Not dropping${rarLabel ? " as " + rarLabel.trim() : ""} at ${s}★: ${notYet.join(", ")}</span></div>` : ""}
-      </div>
-      <div class="pin" aria-hidden="true"><div class="scroll"><table style="--cols:${cols.cols}px">${cols.html}<thead>${labels.replace(/ tabindex="0"/g, "")}</thead></table>${MORE}</div></div>
-      <div class="scroll"><table aria-labelledby="h-t${t}" style="--cols:${cols.cols}px">${cols.html}<thead>${head}</thead><tbody>${body}</tbody></table>${MORE}</div>
-    </section>`);
+        ${notYet.length ? `<div class="summary dots"><span>Not dropping${rarLabel ? " as " + rarLabel.trim() : ""} at ${s}★: ${notYet.join(", ")}</span></div>` : ""}`,
+      frame: `<div class="pin" aria-hidden="true"><div class="scroll"><table style="--cols:${cols.cols}px">${cols.html}<thead>${labels.replace(/ tabindex="0"/g, "")}</thead></table>${MORE}</div></div>
+      <div class="scroll"><table aria-labelledby="h-t${t}" style="--cols:${cols.cols}px">${cols.html}<thead>${head}</thead><tbody></tbody></table>${MORE}</div>`,
+      body });
   }
   const before = snapRows();
-  $("tiers").innerHTML = out.join("");
+  placeTiers(out);
+  layOutAbove(view);
   measureBand(); measureWide();
   for (const sec of $("tiers").children) sec._stripCap = capAt(s);
   observeBlocks(); observeRows();
@@ -1963,6 +1962,56 @@ function render(){
   renderReward(true); syncRolls();  // every number on the page, once
   holdView(view);
   document.documentElement.classList.add("ready");
+}
+
+/* The tier tables, updated in place rather than rebuilt: each tier keeps its section (so a table off screen keeps its
+   measured height, instead of the browser's 1000 px guess), its column labels while the columns stay the same (so a
+   table scrolled sideways stays put), and the item cell of every row that stays (so its icon isn't reloaded: iOS shows a
+   reloaded icon blank for a moment, and a whole table of them flashed). The head keeps its elements when only its
+   numbers change (setHTML). Rows are built afresh and their numbers roll from the old values, as before. */
+const rowTpl = document.createElement("template");
+function placeTiers(list){
+  const tiers = $("tiers");
+  for (const ch of [...tiers.children]) if (!ch.matches("section.tier")) ch.remove();  // "Loading" or an error
+  const have = new Map([...tiers.children].map(sec => [sec.dataset.t, sec]));
+  list.forEach((d, i) => {
+    let sec = have.get(String(d.t)); have.delete(String(d.t));
+    if (!sec) { sec = document.createElement("section"); sec.className = "tier"; sec.dataset.t = d.t; sec.innerHTML = `<div class="tier-head"></div>`; }
+    if (tiers.children[i] !== sec) tiers.insertBefore(sec, tiers.children[i] || null);
+    if (d.label) sec.setAttribute("aria-labelledby", d.label); else sec.removeAttribute("aria-labelledby");
+    setHTML(sec.firstElementChild, d.head);
+    // The rows' item cells, to reuse below (taken before the table might be replaced)
+    const names = new Map([...sec.querySelectorAll(":scope > .scroll tbody td.name")].map(td => [td.parentElement.dataset.id, td]));
+    const frameKey = d.frame ? d.frame.replace(/<span class="odds-txt">\d+<\/span>/g, "") : null;  // the odds follow the slider in place
+    if (sec._frame !== frameKey || !d.frame) {
+      while (sec.children.length > 1) sec.lastElementChild.remove();
+      sec.insertAdjacentHTML("beforeend", d.frame || d.body);
+      sec._frame = frameKey;
+    }
+    if (!d.frame) return;
+    rowTpl.innerHTML = `<table><tbody>${d.body}</tbody></table>`;
+    const rows = [...rowTpl.content.querySelectorAll("tr")];
+    for (const tr of rows) {
+      const id = tr.dataset.id, html = itemCell(id), old = names.get(id);
+      if (old && old._h === html) tr.replaceChild(old, tr.firstElementChild); else tr.firstElementChild._h = html;
+    }
+    sec.querySelector(":scope > .scroll tbody").replaceChildren(...rows);
+  });
+  for (const sec of have.values()) sec.remove();
+}
+
+/* A table above the one you're looking at, skipped while off screen (content-visibility), would keep its old height
+   until you scrolled back up to it, then take its new one in front of you: in Safari the page jumped by up to ~900 px
+   (Chrome's scroll anchoring hid it; WebKit reports scroll anchoring yet still jumped, so this doesn't ask). So a render
+   lays those tables out at once, for one frame: holdView keeps your place in that same frame, and the browser
+   remembers their real heights. */
+function layOutAbove(view){
+  if (!view) return;
+  const upTo = view.key[0] === "t" ? +view.key.slice(1) : Infinity;  // the anchor's tier, or below every table
+  for (const sec of $("tiers").children) if (+sec.dataset.t < upTo) {
+    sec.style.contentVisibility = "visible";
+    requestAnimationFrame(() => requestAnimationFrame(() => { sec.style.contentVisibility = ""; }));  // after a frame has drawn it
+  }
 }
 
 /* Light update for slider moves: the toolbar, mission card and every number in the tables are recomputed
@@ -2145,7 +2194,7 @@ function flipRows(prev){
   const jobs = [];
   for (const sec of $("tiers").querySelectorAll("section.tier[data-t]")) {   // read everything first
     if (!prev.has("h" + sec.dataset.t) || !sec.getBoundingClientRect().height) continue;
-    const box = sec.getBoundingClientRect(), t = sec.dataset.t;
+    const box = sec._box = sec.getBoundingClientRect(), t = sec.dataset.t;
     // A row measured before slides from there, so only those are measured now; any other row fades in where it is
     const rows = [...sec.querySelectorAll("tbody tr[data-id]")].map(tr => { const old = prev.get(t + "|" + tr.dataset.id); return [tr, old, old == null ? 0 : tr.getBoundingClientRect().top - box.top]; });
     jobs.push([sec, prev.get("h" + t), box.height, rows]);
@@ -2156,7 +2205,11 @@ function flipRows(prev){
       if (old == null) { if (kept) tr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FLIP_MS, easing: "ease-out" }); }
       else if (Math.abs(old - top) > 0.5) tr.animate([{ transform: `translateY(${old - top}px)` }, { transform: "none" }], { duration: FLIP_MS, easing: FLIP_EASE });
     }
-    if (oldH != null && Math.abs(oldH - newH) > 1) sec.animate([{ height: oldH + "px" }, { height: newH + "px" }], { duration: FLIP_MS, easing: FLIP_EASE });
+    // Only a table you can see eases to its new height. One above the screen changes at once, and the view is kept in
+    // the same frame (holdView): eased, it moved the page under you for its whole duration, and a touch in that time
+    // (which ends the hold) left you somewhere else.
+    if (oldH != null && Math.abs(oldH - newH) > 1 && sec._box.bottom > $("controls").getBoundingClientRect().bottom && sec._box.top < innerHeight)
+      sec.animate([{ height: oldH + "px" }, { height: newH + "px" }], { duration: FLIP_MS, easing: FLIP_EASE });
   }
 }
 /* Reward simulator tiles get the same motion: copies that stay slide to their new spots, new copies pop in,

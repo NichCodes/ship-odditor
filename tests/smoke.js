@@ -359,6 +359,16 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return [settings, filter, Object.keys(gone).sort()];
     });
     check(churn[0] === 0 && !churn[1].length && JSON.stringify(churn[2]) === '["reward-grid","reward-list"]', `icons aren't rebuilt when nothing about them changed ${JSON.stringify(churn)}`);
+    // A filter change updates the tables in place: rows that stay keep their icons (rebuilt ones blink on iOS), and the
+    // tier sections stay the same elements (so tables off screen keep their real heights)
+    const kept = await p.evaluate(async () => {
+      state.cat = 'art'; state.rar = 'all'; render(); await new Promise(r => setTimeout(r, 400));
+      const imgs = new Set(document.querySelectorAll('#tiers tbody img')), secs = [...document.querySelectorAll('#tiers > section')];
+      state.rar = 1; render();  // every rare row was already there under All
+      const now = [...document.querySelectorAll('#tiers tbody img')];
+      return [now.length > 0 && now.every(i => imgs.has(i)), secs.every(s => s.isConnected)];
+    });
+    check(kept[0] && kept[1], `tables update in place: rows keep their icons, tiers their sections ${JSON.stringify(kept)}`);
     await ctx.close();
   }
   // Phones: both buttons use the share sheet (stubbed: headless Chromium has none); a relaunch that brings a legendary
