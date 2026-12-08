@@ -19,6 +19,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     // Sliders, stars and relaunch still work
     await p.evaluate(() => { const o = document.getElementById('odds'); o.value = 90; o.dispatchEvent(new Event('input')); });
     await p.waitForTimeout(1200);
+    // A table off screen catches up once it scrolls into view
+    await p.evaluate(() => { const t = document.querySelector('#tiers .tier .scroll'); t.scrollIntoView({ block: 'center' }); });
+    await p.waitForTimeout(300);
     check(await p.$eval('th .odds-txt', e => e.textContent) === '90', `${name}: odds slider updates the column headers`);
     await p.evaluate(() => document.getElementById('star-0').click()); await p.waitForTimeout(1200);
     check(await p.evaluate(() => state.star === 0 && document.querySelector('[data-k="h|s"]').textContent === '0'), `${name}: star buttons update the mission card`);
@@ -335,7 +338,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(armed.every(Boolean) && JSON.stringify(r) === '[0,7,true,true]' && once === 1 && !errs.length,
       `iPhone haptics: controls carry a hidden switch, and a tap toggles it and acts once ${JSON.stringify([armed, r, once, errs])}`);
     // Icons are only rebuilt when they change (a rebuilt icon blinks on iOS, and a line holding one jumps): none for an
-    // event tap or a slider step, and a relaunch rebuilds only the new tiles and list
+    // event tap or a slider step, none in the simulator for a filter that keeps its haul, and a relaunch rebuilds only the
+    // new tiles and list
     const churn = await p.evaluate(async () => {
       const gone = {}; new MutationObserver(ms => { for (const m of ms) for (const n of m.removedNodes) if (n.nodeType === 1) {
         const c = (n.tagName === 'IMG' ? 1 : 0) + n.querySelectorAll('img').length; if (c) { const k = m.target.closest('[id]')?.id || '?'; gone[k] = (gone[k] || 0) + c; } } })
@@ -346,10 +350,15 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       document.getElementById('dcap').click(); await wait(100);
       const z = document.getElementById('zerog'); z.value = 7; z.dispatchEvent(new Event('input', { bubbles: true })); await wait(100);
       const settings = Object.keys(gone).length;
+      await wait(400);  // the simulator's re-roll for the new capacity
+      for (const k in gone) delete gone[k];
+      state.rar = state.rar === 2 ? 1 : 2; render(); await wait(100);
+      const filter = ['reward-grid', 'reward-list'].filter(k => gone[k]);
+      for (const k in gone) delete gone[k];
       document.getElementById('reroll').click(); await wait(100);
-      return [settings, Object.keys(gone).sort()];
+      return [settings, filter, Object.keys(gone).sort()];
     });
-    check(churn[0] === 0 && JSON.stringify(churn[1]) === '["reward-grid","reward-list"]', `icons aren't rebuilt when nothing about them changed ${JSON.stringify(churn)}`);
+    check(churn[0] === 0 && !churn[1].length && JSON.stringify(churn[2]) === '["reward-grid","reward-list"]', `icons aren't rebuilt when nothing about them changed ${JSON.stringify(churn)}`);
     await ctx.close();
   }
   // Phones: both buttons use the share sheet (stubbed: headless Chromium has none); a relaunch that brings a legendary

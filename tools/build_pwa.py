@@ -2,7 +2,7 @@
 .github/workflows/deploy.yml, and served at https://nich.codes/odditor/).
 
 Usage:  python3 tools/build_pwa.py
-Output: docs/  index.html, manifest.webmanifest, sw.js, version.json, sitemap.xml, data.json, targeted/*.json,
+Output: docs/  index.html, manifest.webmanifest, sw.js, version.json, sitemap.xml, data.json, targeted/<ship>/<0-2>.json,
                icons/*.webp, app-icons/*.png, fonts/*, launch/*.png, screenshots/*.png
                (docs/ is generated and not tracked by git)
 Re-run after editing app/ship-odditor.html, app/data.json, or the icons (tools/update_data.sh runs it for you).
@@ -42,7 +42,10 @@ STRUCTURED = {
     "license": "https://opensource.org/licenses/MIT",
     "codeRepository": "https://github.com/NichCodes/ship-odditor",
 }
-pwa_head = """<meta name="description" content="%(desc)s">
+# data.json is fetched by the page's script, at the end of the page: preloading starts it while the page still arrives
+# (crossorigin, so the preload's credentials mode matches fetch()'s default and the download is reused)
+pwa_head = """<link rel="preload" href="data.json" as="fetch" crossorigin>
+<meta name="description" content="%(desc)s">
 <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f141b" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -83,6 +86,11 @@ for f in sorted(os.listdir(LAUNCH)) if os.path.isdir(LAUNCH) else []:
 # App version (from package.json) shown in the page footer and recorded in version.json
 APP_VERSION = json.load(open(os.path.join(ROOT, "package.json")))["version"]
 body_part = body_part.replace("__APP_VERSION__", APP_VERSION)
+# The targeted files there are ("<ship>/<mission index>"), so the page can start downloading a saved target's early
+TGT_SRC = os.path.join(SITE, "targeted")
+TARGETED = sorted(f"{s}/{f[:-5]}" for s in os.listdir(TGT_SRC) if os.path.isdir(os.path.join(TGT_SRC, s))
+                  for f in os.listdir(os.path.join(TGT_SRC, s)) if f.endswith(".json"))
+body_part = body_part.replace("__TARGETED_FILES__", json.dumps(TARGETED))
 # Minify the page's CSS and script with esbuild (a dev dependency: run npm ci first). With no --format, esbuild
 # treats the code as a classic script and keeps top-level names, which the tests rely on (state, render(), level()
 # and friends); don't add --format or --bundle. UTF-8 text stays as is rather than \u escapes.
@@ -114,13 +122,14 @@ def minify(src, dst):
     with open(src) as fh: obj = json.load(fh)
     with open(dst, "w") as fh: json.dump(obj, fh, separators=(",", ":"))
 minify(os.path.join(SITE, "data.json"), os.path.join(OUT, "data.json"))
-# Targeted counts live in targeted/, not targets/: earlier builds kept shares in targets/, and a page still running
-# one of those (after a newer service worker takes over) must get "not found" rather than misread the counts.
+# Targeted counts live in targeted/<ship>/<mission index>.json. Earlier builds kept shares in targets/<ship>.json and
+# then counts in targeted/<ship>.json; a page still running one of those (after a newer service worker takes over) must
+# get "not found" rather than misread the files, so each format has had its own path.
 for d in ("targets", "targeted"):
     if os.path.isdir(os.path.join(OUT, d)): shutil.rmtree(os.path.join(OUT, d))
-os.makedirs(os.path.join(OUT, "targeted"))
-for f in sorted(os.listdir(os.path.join(SITE, "targeted"))):
-    if f.endswith(".json"): minify(os.path.join(SITE, "targeted", f), os.path.join(OUT, "targeted", f))
+for t in TARGETED:
+    os.makedirs(os.path.join(OUT, "targeted", os.path.dirname(t)), exist_ok=True)
+    minify(os.path.join(TGT_SRC, t + ".json"), os.path.join(OUT, "targeted", t + ".json"))
 if os.path.isdir(os.path.join(OUT, "icons")): shutil.rmtree(os.path.join(OUT, "icons"))
 shutil.copytree(os.path.join(SITE, "icons"), os.path.join(OUT, "icons"))
 if os.path.isdir(os.path.join(OUT, "app-icons")): shutil.rmtree(os.path.join(OUT, "app-icons"))
@@ -182,7 +191,7 @@ open(os.path.join(OUT, "manifest.webmanifest"), "w").write(json.dumps(manifest, 
 
 # Service worker: precache everything; the version is a hash of the files so updates roll out
 files = ["./", "index.html", "manifest.webmanifest", "data.json"]
-files += ["targeted/" + f for f in sorted(os.listdir(os.path.join(OUT, "targeted")))]  # so targets work offline
+files += ["targeted/" + t + ".json" for t in TARGETED]  # so targets work offline
 files += ["icons/" + f for f in sorted(os.listdir(os.path.join(OUT, "icons")))]
 files += ["app-icons/" + f for f in sorted(os.listdir(os.path.join(OUT, "app-icons")))]
 files += ["fonts/" + f for f in sorted(os.listdir(os.path.join(OUT, "fonts"))) if f.endswith(".woff2")]

@@ -126,6 +126,12 @@ h2{font-size:var(--fs-h2);font-weight:600}
 .card-foot:first-of-type{border-top:0}
 .card-foot b{color:var(--fg);font-variant-numeric:tabular-nums}
 .card-foot:empty{display:none}
+/* Before the drop data has loaded (html:not(.ready)): the mission card holds its lines with invisible stand-in text
+   (.ph), and the toolbar, tables, and simulator, empty until then, are hidden and keep what follows below the fold. So
+   nothing on screen moves when the data arrives (it used to push the page down, a large layout shift). */
+.ph{visibility:hidden}
+html:not(.ready) .stick-span{visibility:hidden;min-height:100vh}
+#ship-img:not([src]),.share-btn:empty{visibility:hidden}  /* no picture or icon yet (an empty img draws a box) */
 /* A row of values with "·" between those that share a line. Each item has a gap on its left with the dot centred
    in it; the gap before the first item on each line falls in the clipped strip on the left. */
 .dots{--dot:1.3em;display:flex;flex-wrap:wrap;gap:4px 0;flex:1;margin-left:calc(-1 * var(--dot));clip-path:inset(-6px -6px -6px var(--dot))}
@@ -368,6 +374,9 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .scroll > table{table-layout:fixed;--name-w:170px;min-width:calc(var(--name-w) + var(--cols, 0px))}
 .scroll th:not(:first-child),.scroll td:not(:first-child){padding-inline:8px}
 .scroll td.name{white-space:normal;overflow-wrap:anywhere}
+/* A number in a value cell is a box of its own, one line tall and the cell's width, with size and layout containment,
+   so a number rolling (hundreds at once while a slider moves) lays out only its own box, not the whole table */
+.scroll td > .n{display:block;height:1.5em;height:1lh;contain:size layout}
 th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:var(--fs-micro);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;background:var(--surface)}
 thead tr.band th{font-size:var(--fs-micro);border-bottom:0;padding-bottom:2px}
@@ -388,7 +397,7 @@ td.b0,th.b0{background:var(--common-soft)} td.b1,th.b1{background:var(--rare-sof
 td.b2,th.b2{background:var(--epic-soft)} td.b3,th.b3{background:var(--legend-soft)}
 td.r0,td.r1,td.r2,td.r3{font-weight:700}
 .strip{display:inline-grid;grid-auto-flow:column;grid-auto-columns:9px;gap:2px;vertical-align:middle}
-.strip i{display:block;height:14px;border-radius:2px;background:var(--heat0)}
+.strip i{display:block;height:14px;border-radius:2px;background:color-mix(in srgb, var(--heat) var(--a, 0%), var(--heat0))}  /* --heat on the strip, --a per cell */
 .strip i.cur{outline:1.5px solid var(--fg)}
 .warn{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:9px 12px;font-size:var(--fs-text)}
 .warn-title{display:flex;align-items:center;gap:7px;margin:0 0 3px;font-family:var(--font-display);font-size:var(--fs-small);font-weight:700;letter-spacing:.05em;text-transform:uppercase}
@@ -566,8 +575,9 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 .rw.g3{--glow:var(--legend);--int:1;--reach:50%;--spd:.7;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--legend) 75%, transparent)}
 .rw .glow{position:absolute;inset:0;z-index:0;opacity:var(--int);pointer-events:none;--ray:color-mix(in srgb, var(--glow) 85%, transparent)}
 /* Three uneven ray layers. Each swirls (two one way, one the other) while fading in and out
-   out of phase, so rays form, overlap, drift and vanish like sunshine. */
-.rw .ray{position:absolute;inset:-55%;opacity:0;mix-blend-mode:screen;
+   out of phase, so rays form, overlap, drift and vanish like sunshine. Normal blending, not screen: on the dark tile
+   it looks nearly the same, and screen made every glowing tile an offscreen layer for the GPU (~30% more work). */
+.rw .ray{position:absolute;inset:-55%;opacity:0;
   -webkit-mask:radial-gradient(circle, #000 0%, rgba(0,0,0,.85) 13%, transparent var(--reach));
   mask:radial-gradient(circle, #000 0%, rgba(0,0,0,.85) 13%, transparent var(--reach));
   animation-timing-function:ease-in-out;animation-iteration-count:infinite}
@@ -591,6 +601,11 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 @media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.tb-mission{animation:none!important}.rw .ray,.rw .core{animation:none}.rw .core{opacity:.8}.rw .ra{opacity:.7}}
 </style>
 
+<script>
+// The saved theme, applied before anything is drawn, so a page set to the other theme than the system's doesn't flash
+// (the theme button and the rest are in the main script)
+try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
 <div class="wrap">
   <header>
     <div class="topline">
@@ -620,6 +635,92 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
     </div>
     <button type="button" class="install-x" id="install-x" aria-label="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </section>
+<script>
+/* Install as an app. Where the browser can install it, the intro link appears and the panel opens by itself
+   until dismissed (the link always reopens it); where it can't, both stay hidden. This runs as soon as the panel is
+   parsed, before the page is first drawn, so the panel never pops in and pushes the page down. Running installed, or in a
+   Chromium tab once the app is installed, the intro says so instead. Steps and the panel title are tailored to the detected device and browser. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const KEY = "mission-odds-install-dismissed", INSTALLED = "mission-odds-installed";
+  const panel = $("install"), link = $("install-link"), go = $("install-go");
+  const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  // Installed, the app asks the browser to keep its offline copy even when the device runs low on space. Chromium and
+  // Safari decide by themselves; Firefox would ask the user with a prompt, so it isn't asked there.
+  const persist = () => {
+    const s = navigator.storage;
+    if (s && s.persist && !/Firefox\//.test(navigator.userAgent)) s.persisted().then(p => p || s.persist()).catch(() => {});
+  };
+  // Chromium offers its install prompt only while the app isn't installed, and its installed apps share storage with its
+  // tabs. So the app notes that it's installed, and a tab in that browser says so too, until the browser offers the
+  // prompt again (it was uninstalled). Other browsers keep installed apps' storage apart or never say when one is
+  // removed, so they ignore the note.
+  const remember = on => { try { on ? localStorage.setItem(INSTALLED, "1") : localStorage.removeItem(INSTALLED); } catch (e) {} };
+  const markInstalled = () => { panel.hidden = true; link.hidden = true; $("install-status").hidden = false; remember(true); persist(); };
+  if (installed()) { markInstalled(); return; }
+  let known = false;
+  try { known = "onbeforeinstallprompt" in window && localStorage.getItem(INSTALLED) === "1"; } catch (e) {}
+  const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON = {  // Lucide glyphs standing in for each browser's own button
+    share: svg('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'),
+    plus: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8M12 8v8"/>'),
+    dots: svg('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'),
+    hdots: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+    menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+    monitor: svg('<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 7v6m3-3-3 3-3-3M12 17v4M8 21h8"/>'),
+    app: svg('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M6 4v4M10 4v4"/>'),
+  };
+  // A browser control drawn inline; icon-only chips get hidden text for screen readers
+  // (a zero-width space gives icon-only chips a text baseline, so they line up with the words around them)
+  const key = (icon, text, sr = "") => `<span class="ui-key${text ? "" : " bare"}">${ICON[icon]}${text || "\u200b"}${sr ? `<span class="sr-only">${sr}</span>` : ""}</span>`;
+  const ua = navigator.userAgent;
+  const iPad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const iOS = iPad || /iPhone|iPod/.test(ua);
+  const android = /Android/.test(ua);
+  const samsung = /SamsungBrowser/.test(ua), edge = /Edg(A|iOS)?\//.test(ua), firefox = /Firefox\/|FxiOS/.test(ua);
+  const chromium = !firefox && (!!window.chrome || /Chrome\/|CriOS/.test(ua));
+  const other = /OPR\//.test(ua) ? "Opera" : /Vivaldi/.test(ua) ? "Vivaldi" : navigator.brave ? "Brave" : "";
+  const macSafari = !iOS && /Macintosh/.test(ua) && !chromium && !firefox && +(/Version\/(\d+)/.exec(ua) || [])[1] >= 17;
+  let where = "", how = "";
+  if (iOS) { where = iPad ? "iPad" : "iPhone"; how = `Tap ${key("share", "Share")} (in Safari it may be under ${key("hdots", "", "More")}), then ${key("plus", "Add to Home Screen")}. If you see <b>Open as Web App</b>, leave it on.`; }
+  else if (macSafari) { where = "Mac"; how = `In the menu bar choose <b>File</b> → ${key("app", "Add to Dock")}, or click ${key("share", "Share")} → <b>Add to Dock</b>.`; }
+  else if (android && samsung) { where = "Android"; how = `Tap ${key("menu", "Menu")} → <b>Add page to</b> → ${key("plus", "Home screen")}, or the install icon in the address bar.`; }
+  else if (android && firefox) { where = "Android"; how = `Tap ${key("dots", "Menu")} → ${key("plus", "Add to Home screen")}.`; }
+  else if (android && chromium) { where = "Android"; how = `Tap ${key("dots", "Menu")} → ${key("plus", "Add to Home screen")} (or <b>Install app</b>), then <b>Install</b>.`; }
+  else if (edge) { where = "Edge"; how = `Click ${key("app", "App available")} in the address bar, or open ${key("hdots", "", "Settings and more")} → <b>Apps</b> → <b>Install this site as an app</b>.`; }
+  else if (chromium && other) { where = other; how = `Click the install icon in the address bar, or look for <b>Install</b> in the browser's ${key("dots", "Menu")}.`; }
+  else if (chromium) { where = "Chrome"; how = `Click ${key("monitor", "Install")} at the right of the address bar, or open ${key("dots", "Menu")} → <b>Cast, save, and share</b> → <b>Install page as app</b>.`; }
+  if (!how) return;  // this browser can't install web apps: no link, no panel
+  $("h-install").textContent = `Install Ship Odditor on ${where}`;
+  $("install-why").textContent = "Once installed, it opens from your home screen or dock like an app, works offline, and updates automatically.";
+  $("install-how").innerHTML = how;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  const show = on => { panel.hidden = !on; link.setAttribute("aria-expanded", String(on)); };
+  const offer = () => { $("install-status").hidden = true; link.hidden = false; show(!dismissed); };
+  if (known) markInstalled(); else offer();
+  $("install-x").addEventListener("click", () => {
+    show(false); dismissed = true;
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    link.focus();
+  });
+  link.addEventListener("click", () => { show(true); panel.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+  // Chromium browsers hand over their install prompt, so the panel can offer a one-click Install button
+  let deferred = null;
+  addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferred = e; go.hidden = false;
+    if (known) { known = false; remember(false); offer(); }  // it was uninstalled
+  });
+  go.addEventListener("click", async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    const { outcome } = await deferred.userChoice.catch(() => ({}));
+    deferred = null; go.hidden = true;
+    if (outcome === "accepted") show(false);
+  });
+  addEventListener("appinstalled", () => { known = true; markInstalled(); });
+})();
+</script>
 
   <section class="mission" aria-label="Mission">
     <div class="hero len-2" id="hero">
@@ -630,15 +731,16 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
       <div class="hero-text">
         <div class="label" style="color:inherit;opacity:.75" id="hero-kicker">Mission</div>
         <h2 id="hero-title">Loading drop data…</h2>
-        <div class="stats" id="hero-stats"></div>
+        <div class="stats" id="hero-stats"><span class="ph">8★ of 8</span><span class="ph">Capacity 99 (+50%)</span><span class="ph">Time 1d 04h 05m (−60%)</span><span class="ph">Quality 1 – 4.00</span></div>
       </div>
       <div class="share-wrap">
         <span class="share-flash" id="share-flash" aria-live="polite"></span>
         <button type="button" class="share-btn" id="share-link" aria-label="Share this mission"></button>
       </div>
     </div>
-    <div class="card-foot" id="foot-facts"></div>
-    <div class="card-foot" id="star-progress"></div>
+    <!-- Until the data loads, invisible stand-ins hold the card's usual lines (.ph), so nothing moves when it arrives -->
+    <div class="card-foot" id="foot-facts"><div class="dots ph"><span>Maximum <b>2.31</b> launches a day with 3 slots running</span><span>Minimum time to <b>8★</b>: <b>130.0 days</b></span></div></div>
+    <div class="card-foot" id="star-progress"><div class="dots ph"><span>Reaching <b>8★</b> from scratch: <b>184</b> extended runs <span class="nw">(330.8 launch points)</span></span><span>From <b>7★</b>: <b>56</b> runs</span></div></div>
   </section>
 
   <div class="stick-span">
@@ -887,6 +989,10 @@ const HSW = canArm ? `<label class="hsw" aria-hidden="true"><input type="checkbo
 // Writes HTML only when it differs from what was written last: a rewrite reloads the icons in it, and on iOS a
 // reloaded icon is blank and narrow for a moment, so the line around it blinks and jumps
 const setInner = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
+// Text and attributes written only when they change: the slider path runs every frame, and rewriting even the same
+// text replaces its node and makes the browser lay that part of the page out again
+const setTxt = (el, str) => { if (el.textContent !== str) el.textContent = str; };
+const setAttr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
 const arm = el => { if (canArm && !el.querySelector(":scope > .hsw")) el.insertAdjacentHTML("beforeend", HSW); };
 const TICKS = ".tb-row button, .tb-toggle, .dd-list li[data-i], #reroll, #reroll-float, #theme, #sort button";
 let lastTick = 0;
@@ -913,11 +1019,13 @@ function effectiveTarget(){
   if (!ship().ftl || t === "none" || !DATA.targets[t]) return null;
   return Object.values(mission().levels).some(L => L.tn && L.tn[t]) ? t : null;
 }
-// Targeted counts live in targeted/<ship>.json ({mission index: {star: {afxId: {n, d}}}}), loaded on first use.
+// Targeted counts live in targeted/<ship>/<mission index>.json ({star: {afxId: {n, d}}}), one mission's per file
+// (a whole ship's ran to 2 MB), loaded on first use. TGT is keyed "<ship>/<mission index>", like the files.
 // Once a newer version has taken over (replaced), its service worker would answer with its own files, which may not
 // match this page's data or code, so the page reloads into the new version instead (settings are saved on the way).
 const TGT = {}, tgtLoading = {};
 let replaced = false;
+const tgtKey = () => `${ship().id}/${state.len}`;
 function loadTargets(id){
   if (replaced) { reloadNow(); return new Promise(() => {}); }
   return tgtLoading[id] ||= fetch(`targeted/${id}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -925,7 +1033,7 @@ function loadTargets(id){
 }
 const level = s => {
   if (!curTgt) return mission().levels[String(s)];
-  const T = TGT[ship().id], byStar = T && T[state.len];
+  const byStar = TGT[tgtKey()];
   return byStar && byStar[s] ? byStar[s][curTgt] : undefined;
 };
 // How many times this item/rarity ("all" = any rarity) was logged at this level. Rows are counts per rarity with
@@ -973,11 +1081,15 @@ function num(x){
 }
 /* Launches for a state.odds% chance of at least one copy, given `l` expected copies per launch */
 const kAt = l => l > 0 ? -Math.log(1 - state.odds / 100) / l : Infinity;
+// One formatter for whole numbers, made once: toLocaleString() builds a new one on every call, which showed up as a
+// hot spot with hundreds of numbers rolling each frame. Same output (the browser's locale, default options).
+const NF = new Intl.NumberFormat();
+const fmtInt = x => NF.format(x);
 function fmtK(k){
   if (!(k > 0) || !Number.isFinite(k)) return "—";
   if (k <= 1) return "1";
   if (k >= 1e6) return `${(k / 1e6).toFixed(k < 1e7 ? 2 : 1)}M`;  // keeps the fixed-width odds columns from overflowing
-  return k < 100 ? k.toFixed(1) : Math.round(k).toLocaleString();
+  return k < 100 ? k.toFixed(1) : fmtInt(Math.round(k));
 }
 function fmtDur(sec){
   const totalMin = Math.round(sec / 60);
@@ -1032,11 +1144,11 @@ const launchesNote = k => ` launch${Math.max(1, Math.round(k)) === 1 ? "" : "es"
 const oddsAt = () => `At <span class="odds-txt">${state.odds}</span>% odds`;
 const whenNote = days => days >= 60 ? ` (${(days / 30.44).toFixed(1)} months)` : "";
 const FMT = {
-  int: x => Math.round(x).toLocaleString(),
+  int: x => fmtInt(Math.round(x)),
   f2: x => x.toFixed(2),
   pct: x => pct(x), num: x => num(x), k: fmtK, dur: fmtDurFull, when: whenMain,
   pd: x => x >= 10 ? x.toFixed(1) : x.toFixed(2),
-  launch: x => Math.max(1, Math.round(x)).toLocaleString(),
+  launch: x => fmtInt(Math.max(1, Math.round(x))),
 };
 let NREC = null;  // set by setHTML to collect the numbers a block is built from
 function N(key, v, f, note){
@@ -1098,7 +1210,16 @@ function digitFix(font){
   }
   return d;
 }
-if (document.fonts) document.fonts.addEventListener("loadingdone", () => DIGIT_FIX.clear());  // web fonts change widths
+// Measured ahead, while the page is idle, for the fonts its rolling numbers use: measuring needs a layout, which in
+// the middle of a relaunch (with the new tiles not yet laid out) cost Safari ~25 ms the first time
+const fontOf = el => { const cs = getComputedStyle(el); return `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; };
+function warmDigits(){
+  const fonts = new Set();
+  for (const el of document.querySelectorAll(".n")) if (!el.closest("td")) fonts.add(fontOf(el));
+  for (const f of fonts) digitFix(f);
+}
+const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 300)))(f);
+if (document.fonts) document.fonts.addEventListener("loadingdone", () => { DIGIT_FIX.clear(); if (DATA) idle(warmDigits); });  // web fonts change widths
 function textW(e, str){
   measureCtx.font = e.font;
   const digits = str.replace(/\D/g, "").length;
@@ -1118,13 +1239,16 @@ function observeBlocks(){
 const onScreen = el => { const b = el.closest(BLOCKS); return !b || VIS.get(b) !== false; };
 function syncRolls(roots = [document], instant = false){
   const now = performance.now(), moving = [], fadeOut = [];
-  for (const root of roots) for (const el of root.querySelectorAll(".n[data-k]")) {
+  for (const root of roots) {
+  // A root inside one block (a tier, the mission card) is on screen or not as a whole: ask once, not per number
+  const rootVis = root.closest && root.closest(BLOCKS) ? onScreen(root) : null;
+  for (const el of root.querySelectorAll(".n[data-k]")) {
     const k = el.dataset.k, to = +el.dataset.v, f = el.dataset.f;
     const sib = el.nextElementSibling, aft = sib && sib.classList.contains("aft") && sib.dataset.for === k ? sib : null;
     let aftNew = "";
     if (aft) { aftNew = aft.dataset.next ?? aft.innerHTML; delete aft.dataset.next; }
     let e = ROLL.get(k);
-    const still = instant || !e || e.f !== f || reduceMotion.matches || !onScreen(el);
+    const still = instant || !e || e.f !== f || reduceMotion.matches || !(rootVis ?? onScreen(el));
     if (still) {  // no roll: show the value (and its note) as is
       if (e && e.el === el && e.s !== FMT[f](to)) { e.s = FMT[f](to); setText(el, e.s); }
       if (e && e.el === el && e.w) { el.style.transition = "none"; el.style.minWidth = ""; }
@@ -1150,13 +1274,14 @@ function syncRolls(roots = [document], instant = false){
       }
     } else if (aft) { if (aft.innerHTML !== aftNew) aft.innerHTML = aftNew; e.aftCur = aftNew; }
   }
+  }
   for (const [k, e] of ROLL) if (!e.el.isConnected) ROLL.delete(k);
   if (!moving.length) return;
   // Reads first (fonts, for numbers that haven't been measured before), then writes
   // Numbers in table cells skip the width reservation: the columns are fixed and right-aligned, so a changing
   // width moves nothing, and a reserved width wider than the column would push the number into the next one.
   for (const e of moving) if (e.newEl || e.cell === undefined) e.cell = !!e.el.closest("td");
-  for (const e of moving) if (!e.font && !e.cell) { const cs = getComputedStyle(e.el); e.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; }
+  for (const e of moving) if (!e.font && !e.cell) e.font = fontOf(e.el);
   for (const e of moving) {
     const sx = FMT[e.f](e.x);
     if (e.newEl || e.s !== sx) { e.s = sx; setText(e.el, sx); }
@@ -1208,16 +1333,30 @@ function paintSliders(){
 }
 
 const heat = r => r === "all" ? "var(--accent)" : `var(--${["common","rare","epic","legend"][r]})`;
+// Each cell's colour strength (--a, a percentage) and tooltip, and the strip's words for screen readers
+const stripCell = p => p <= 0 ? 0 : Math.max(10, Math.round(p * 100));
 function strip(id, r){
-  const max = ship().maxStars;
+  const max = ship().maxStars, said = [];
   let cells = "";
   for (let s = 0; s <= max; s++) {
-    const p = P(lamEff(id, r, s));
-    const a = p <= 0 ? 0 : Math.max(10, Math.round(p * 100));
-    cells += `<i class="${s === state.star ? "cur" : ""}" style="background:color-mix(in srgb, ${heat(r)} ${a}%, var(--heat0))" title="${s}★: ${pct(p)}"></i>`;
+    const p = P(lamEff(id, r, s)), a = stripCell(p);
+    cells += `<i${s === state.star ? ' class="cur"' : ""}${a ? ` style="--a:${a}%"` : ""} title="${s}★: ${pct(p)}"></i>`;
+    said.push(`${s}★ ${pct(p)}`);
   }
-  const said = Array.from({ length: max + 1 }, (_, s) => `${s}★ ${pct(P(lamEff(id, r, s)))}`).join(", ");
-  return `<span class="strip" role="img" aria-label="Chance by star level: ${said}">${cells}</span>`;
+  return `<span class="strip" role="img" style="--heat:${heat(r)}" aria-label="Chance by star level: ${said.join(", ")}">${cells}</span>`;
+}
+// The slider path: the same strip brought up to date in place, touching only cells whose colour or tooltip changed
+// (rebuilding every strip's HTML was the slowest part of dragging Zero-G)
+function patchStrip(el, id, r){
+  const max = ship().maxStars, said = [], cells = el.children;
+  for (let s = 0; s <= max && s < cells.length; s++) {
+    const p = P(lamEff(id, r, s)), a = stripCell(p), c = cells[s], t = `${s}★: ${pct(p)}`;
+    const v = a ? a + "%" : "";
+    if (c.style.getPropertyValue("--a") !== v) { if (v) c.style.setProperty("--a", v); else c.style.removeProperty("--a"); }
+    if (c.title !== t) c.title = t;
+    said.push(`${s}★ ${pct(p)}`);
+  }
+  setAttr(el, "aria-label", `Chance by star level: ${said.join(", ")}`);
 }
 /* Short explainers for table column headers (shown in the same tooltip as items) */
 function colTip(key, rarity = ""){
@@ -1328,7 +1467,8 @@ function wireTooltip(){
   // one follows it. (Turning on a capacity event lengthens the mission card above, and Safari scrolls to keep your
   // place, which used to close the tip the tap had just opened.)
   addEventListener("scroll", () => {
-    if (!tip.hidden && anchor && anchor.isConnected && anchor.closest("#controls")) showAtEl(anchor); else hide();
+    if (tip.hidden) return;  // nothing to do (setting hidden again would still make the browser recheck styles each frame)
+    if (anchor && anchor.isConnected && anchor.closest("#controls")) showAtEl(anchor); else hide();
   }, { passive: true });
 }
 
@@ -1369,14 +1509,21 @@ function makeDropdown(rootId, getOptions, getValue, onChange, note = ""){
     if (focusBtn) btn.focus();
   };
   const choose = i => { const o = opts[i]; close(true); if (o && o.value !== getValue()) onChange(o.value); };
-  const move = d => { active = (active + d + opts.length) % opts.length; fill(); };
+  // Moves the highlight without rebuilding the list (a rebuild reloads every icon in it, on every key press)
+  const setActive = (i, scroll = true) => {
+    active = i;
+    for (const li of list.querySelectorAll("li[data-i]")) li.classList.toggle("active", +li.dataset.i === i);
+    list.setAttribute("aria-activedescendant", `${rootId}-o${i}`);
+    if (scroll) list.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+  };
+  const move = d => setActive((active + d + opts.length) % opts.length);
   btn.addEventListener("click", () => list.hidden ? open() : close(true));
   btn.addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); } });
   list.addEventListener("keydown", e => {
     if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-    else if (e.key === "Home") { e.preventDefault(); active = 0; fill(); }
-    else if (e.key === "End") { e.preventDefault(); active = opts.length - 1; fill(); }
+    else if (e.key === "Home") { e.preventDefault(); setActive(0); }
+    else if (e.key === "End") { e.preventDefault(); setActive(opts.length - 1); }
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(active); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
     else if (e.key === "Tab") close(false);
@@ -1384,7 +1531,7 @@ function makeDropdown(rootId, getOptions, getValue, onChange, note = ""){
   list.addEventListener("click", e => { const li = e.target.closest("li[data-i]"); if (li) choose(+li.dataset.i); });
   list.addEventListener("mousemove", e => {
     const li = e.target.closest("li[data-i]");
-    if (li && +li.dataset.i !== active) { active = +li.dataset.i; list.querySelectorAll("li").forEach(x => x.classList.toggle("active", +x.dataset.i === active)); }
+    if (li && +li.dataset.i !== active) setActive(+li.dataset.i, false);
   });
   document.addEventListener("pointerdown", e => { if (!root.contains(e.target)) close(false); });
   return { paint, close: () => close(false) };
@@ -1506,7 +1653,9 @@ function wire(){
     if (pin && pin.classList.contains("pin")) { pin.firstElementChild.scrollLeft = sc.scrollLeft; pin.firstElementChild.classList.toggle("end", end); }
   }, { capture: true, passive: true });
   // Pinned label rows sit just under the sticky toolbar, whatever its height (it wraps, folds, and opens)
-  new ResizeObserver(() => document.documentElement.style.setProperty("--pin-top", $("controls").offsetHeight + "px")).observe($("controls"));
+  // (set only when it changes: a custom property on the root makes the browser restyle the whole page)
+  let pinTop = "";
+  new ResizeObserver(() => { const v = $("controls").offsetHeight + "px"; if (v !== pinTop) document.documentElement.style.setProperty("--pin-top", pinTop = v); }).observe($("controls"));
   new ResizeObserver(() => { if ($("tiers").clientWidth !== wideW) measureWide(); }).observe($("tiers"));  // turning a phone, resizing
   // The toolbar is stuck once it reaches its sticky offset (the safe-area inset); checked at most once a frame
   const bar = $("controls"); let barTop = 0, barRaf = 0;
@@ -1534,9 +1683,9 @@ const heroTip = (text, tip) => `<span class="hero-tip" tabindex="0" data-tip="${
 // The capacity event toggle's colour, label, and tooltip for the current state
 function paintDcap(){
   const b = $("dcap"), x = state.dcap;
-  b.dataset.x = x; b.dataset.tip = DCAP_TIP[x];
-  b.setAttribute("aria-pressed", String(x > 1));
-  b.setAttribute("aria-label", x > 1 ? `Capacity event: ${DCAP_NAME[x]}` : "Capacity event: off");
+  setAttr(b, "data-x", String(x)); setAttr(b, "data-tip", DCAP_TIP[x]);
+  setAttr(b, "aria-pressed", String(x > 1));
+  setAttr(b, "aria-label", x > 1 ? `Capacity event: ${DCAP_NAME[x]}` : "Capacity event: off");
 }
 /* The folded toolbar's pills keep to one line: full labels where they fit, shortened one at a time as needed. Checked on
    a full render, when a pill comes or goes, when a slider is let go, and when the toolbar's width changes; not on every
@@ -1550,34 +1699,40 @@ function fitPills(){
     p.classList.add("s"); box.classList.add("short");
   }
 }
-/* Toolbar readouts, the mission card and the star-progress lines (small; rebuilt on every change) */
+/* Toolbar readouts, the mission card and the star-progress lines (small; rebuilt on every change). `full` is false on
+   the slider path, which skips what only the ship, length, target, or star level can change. */
 let lastPills = [];
-function renderTop(sh, m, s){
+function renderTop(sh, m, s, full = true){
   // Toolbar
-  shipDD.paint(); lenDD.paint(); tgtDD.paint();
-  const tgtBtn = $("tgt-dd").querySelector(".dd-btn");
-  tgtBtn.disabled = !sh.ftl;
-  $("tgt-label").dataset.tip = `<b>Mission target</b><br>Drops measured on missions launched with this target set. Targeting raises the chosen item's share; how much varies by ship, length, star level, and target, so nothing here is estimated.<br>` +
-    (sh.ftl ? "Available from the Quintillion Chicken up. Stone fragments are hidden: targeting them is almost never worthwhile." : `${sh.name} can't target; only the Quintillion Chicken and later can.`);
-  if (sh.ftl) $("tgt-group").removeAttribute("data-tip");
-  else $("tgt-group").dataset.tip = `${sh.name} can't target; only the Quintillion Chicken and later can.`;
+  if (full) {
+    shipDD.paint(); lenDD.paint(); tgtDD.paint();
+    const tgtBtn = $("tgt-dd").querySelector(".dd-btn");
+    tgtBtn.disabled = !sh.ftl;
+    $("tgt-label").dataset.tip = `<b>Mission target</b><br>Drops measured on missions launched with this target set. Targeting raises the chosen item's share; how much varies by ship, length, star level, and target, so nothing here is estimated.<br>` +
+      (sh.ftl ? "Available from the Quintillion Chicken up. Stone fragments are hidden: targeting them is almost never worthwhile." : `${sh.name} can't target; only the Quintillion Chicken and later can.`);
+    if (sh.ftl) $("tgt-group").removeAttribute("data-tip");
+    else $("tgt-group").dataset.tip = `${sh.name} can't target; only the Quintillion Chicken and later can.`;
+    $("ftl-box").style.opacity = sh.ftl ? "" : ".55";
+    $("ftl-label").dataset.tip = `<b>FTL Drive Upgrades</b> (epic research)<br>−1% mission time per level, up to −60% at level 60.<br>` +
+      (sh.ftl ? "Applies from the Quintillion Chicken up. Changes days, not drops." : `Doesn't apply to ${sh.name}.`);
+  }
   paintDcap();
   $("zerog").value = state.zerog; $("ftl").value = state.ftl; $("odds").value = state.odds;
-  $("zerog-out").textContent = `${state.zerog}/10`;
-  $("ftl-out").textContent = `${state.ftl}/60`;
-  $("odds-out").textContent = `${state.odds}%`;
-  $("zerog").setAttribute("aria-valuetext", `${state.zerog} of 10`);
-  $("ftl").setAttribute("aria-valuetext", sh.ftl ? `${state.ftl} of 60` : `${state.ftl} of 60, doesn't apply to this ship`);
-  $("odds").setAttribute("aria-valuetext", `${state.odds}%`);
+  setTxt($("zerog-out"), `${state.zerog}/10`);
+  setTxt($("ftl-out"), `${state.ftl}/60`);
+  setTxt($("odds-out"), `${state.odds}%`);
+  setAttr($("zerog"), "aria-valuetext", `${state.zerog} of 10`);
+  setAttr($("ftl"), "aria-valuetext", sh.ftl ? `${state.ftl} of 60` : `${state.ftl} of 60, doesn't apply to this ship`);
+  setAttr($("odds"), "aria-valuetext", `${state.odds}%`);
   paintSliders();
-  document.querySelectorAll(".odds-txt").forEach(e => { e.textContent = state.odds; });
-  $("ftl-box").style.opacity = sh.ftl ? "" : ".55";
-  $("ftl-label").dataset.tip = `<b>FTL Drive Upgrades</b> (epic research)<br>−1% mission time per level, up to −60% at level 60.<br>` +
-    (sh.ftl ? "Applies from the Quintillion Chicken up. Changes days, not drops." : `Doesn't apply to ${sh.name}.`);
+  // The odds in words (Nerd Stuff). The tier tables' own copies are updated with their numbers (patchSection), so a
+  // table off screen isn't touched until it scrolls into view.
+  const odds = String(state.odds), tiers = $("tiers");
+  document.querySelectorAll(".odds-txt").forEach(e => { if (!tiers.contains(e)) setTxt(e, odds); });
   // Folded toolbar: every setting as a pill, and the same in words for screen readers (the pills are hidden from them)
   const g = curTgt && DATA.targets[curTgt], rarOn = state.cat === "art" && state.rar !== "all", cat = CATS.find(c => c[0] === state.cat);
-  $("tb-summary").textContent = [sh.name, m.label, g ? `targeting ${g.n}` : "", `${s} stars`, cat[1], rarOn ? RARITIES[state.rar] : "",
-    DCAP_NAME[state.dcap] || "", `Zero-G ${state.zerog}`, sh.ftl ? `FTL ${state.ftl}` : "", `${state.odds}% odds`].filter(Boolean).join(", ");
+  setTxt($("tb-summary"), [sh.name, m.label, g ? `targeting ${g.n}` : "", `${s} stars`, cat[1], rarOn ? RARITIES[state.rar] : "",
+    DCAP_NAME[state.dcap] || "", `Zero-G ${state.zerog}`, sh.ftl ? `FTL ${state.ftl}` : "", `${state.odds}% odds`].filter(Boolean).join(", "));
   const pills = [
     tbPill(sh.name, { ico: `<img class="ship-ico" src="${icon(sh.icon)}" alt="">`, short: "", o: 8 }),
     tbPill(m.label, { ico: `<i class="len-dot l${state.len}"></i>`, short: "", o: 6 }),
@@ -1601,7 +1756,7 @@ function renderTop(sh, m, s){
       if (el) next = el.nextElementSibling;
       else box.insertBefore(Object.assign(document.createElement("template"), { innerHTML: h }).content.firstElementChild, next);
     }
-    fitPills();
+    if (!full) fitPills();  // a full render fits them once it's done
   }
   else pills.forEach((h, i) => {  // a replaced pill stays as short as the one it replaces
     if (h === lastPills[i]) return;
@@ -1612,16 +1767,16 @@ function renderTop(sh, m, s){
   $("tgt-clear").hidden = !curTgt;
 
   // Hero
-  $("hero").className = `hero len-${state.len}`;
+  setAttr($("hero"), "class", `hero len-${state.len}`);
   const img = $("ship-img"); if (img.getAttribute("src") !== icon(sh.icon)) { img.src = icon(sh.icon); img.alt = sh.name; }
   const badge = $("hero-tgt"); badge.hidden = !curTgt;
   if (curTgt) {
     const g = DATA.targets[curTgt], src = icon(DATA.items[g.i].i), bi = badge.querySelector("img");
     if (bi.getAttribute("src") !== src) bi.src = src;
-    badge.setAttribute("aria-label", `Target: ${g.n}`); badge.dataset.tip = `<b>Target</b><br>${g.n}`;
+    setAttr(badge, "aria-label", `Target: ${g.n}`); setAttr(badge, "data-tip", `<b>Target</b><br>${g.n}`);
   }
-  $("hero-kicker").textContent = `${m.label} mission · ${curTgt ? `targeting ${DATA.targets[curTgt].n}` : "untargeted"}${state.dcap > 1 ? ` · ${DCAP_NAME[state.dcap]}` : ""}`;
-  $("hero-title").textContent = sh.name;
+  setTxt($("hero-kicker"), `${m.label} mission · ${curTgt ? `targeting ${DATA.targets[curTgt].n}` : "untargeted"}${state.dcap > 1 ? ` · ${DCAP_NAME[state.dcap]}` : ""}`);
+  setTxt($("hero-title"), sh.name);
   const qTop = m.qMax + m.qBump * s;
   // One percentage for Zero-G and the event together (+200% for both at full), so it rolls when either changes
   const capNote = capMult() > 1 ? ` <span class="dim">(+${N("h|capn", Math.round((capMult() - 1) * 100), "int")}%)</span>` : "";
@@ -1654,7 +1809,7 @@ function measureWide(){
 function measureBand(){
   const band = $("tiers").querySelector("thead tr.band");
   const h = band && band.getBoundingClientRect().height;
-  if (h) $("tiers").style.setProperty("--band", h + "px");
+  if (h && $("tiers").style.getPropertyValue("--band") !== h + "px") $("tiers").style.setProperty("--band", h + "px");
 }
 
 function render(){
@@ -1666,11 +1821,11 @@ function render(){
   // A target's drops come from the ship's own file: fetch it first, then render. Until it arrives the
   // page keeps showing the previous view; if it fails, fall back to untargeted. (Returns when that's done.)
   const want = effectiveTarget();
-  if (want && !TGT[sh.id]) {
-    return loadTargets(sh.id).then(render, err => {
+  if (want && !TGT[tgtKey()]) {
+    return loadTargets(tgtKey()).then(render, err => {
       state.target = "none"; render();
       const warn = $("sample-warn"); warn.hidden = false;
-      warn.innerHTML = warnBox("Couldn't Load Target Data", `The targeted drop data for ${shipTag(sh)} didn't load (${err.message}), so this shows untargeted missions. Reload to try again.`);
+      warn.innerHTML = warnBox("Couldn't Load Target Data", `The targeted drop data for the ${m.label.toLowerCase()} ${shipTag(sh)} didn't load (${err.message}), so this shows untargeted missions. Reload to try again.`);
     });
   }
   curTgt = want;
@@ -1785,10 +1940,11 @@ function render(){
   $("tiers").innerHTML = out.join("");
   measureBand(); measureWide();
   for (const sec of $("tiers").children) sec._stripCap = capAt(s);
-  observeBlocks();
+  observeBlocks(); observeRows();
   flipRows(before);
-  renderReward();
+  renderReward(true); syncRolls();  // every number on the page, once
   holdView(view);
+  document.documentElement.classList.add("ready");
 }
 
 /* Light update for slider moves: the toolbar, mission card and every number in the tables are recomputed
@@ -1805,11 +1961,11 @@ function renderValues(){
   save();
   const sh = ship(), m = mission(), s = state.star;
   const r = state.cat === "art" ? state.rar : "all";
-  renderTop(sh, m, s);
+  renderTop(sh, m, s, false);
   const roots = patchTiers(r, s);
   // The simulated reward depends on capacity (Zero-G); re-simulate once the slider settles, not on every step
   if ([state.ship, state.len, curTgt, state.star, capAt(s)].join("|") !== rewardKey) {
-    clearTimeout(rewardTimer); rewardTimer = setTimeout(renderReward, 320);
+    clearTimeout(rewardTimer); rewardTimer = setTimeout(() => renderReward(), 320);
   }
   syncRolls([$("hero-stats"), $("foot-facts"), $("star-progress"), ...roots]);
 }
@@ -1833,15 +1989,14 @@ function valueFor(key, ids, r, s){
   if (col === "k") return kAt(lamEff(id, R, s));
   return undefined;  // shares don't change with research or odds
 }
-// Only tables on screen are updated while you drag; the others catch up the moment they scroll into view.
+// Only what's on screen is updated while you drag: tables, and within them rows (a table can be taller than the
+// screen, and every number updated costs layout and paint). The rest catch up the moment they scroll into view.
 // The small heat strips (one per row) redraw at most every STRIP_MS while the capacity keeps changing.
 const STRIP_MS = 120;
 let lastStripAt = 0, stripTimer = 0;
-function patchSection(sec, r, s, stripsNow){
-  const rows = [...sec.querySelectorAll("tbody tr[data-id]")], ids = rows.map(tr => tr.dataset.id);
-  sec._dirty = false;
-  if (!ids.length) return;
-  for (const el of sec.querySelectorAll(".n[data-k]")) {
+// New values for the numbers in `root` (a tier's head or one row); `ids` are the tier's rows, for its summary
+function patchNums(root, ids, r, s){
+  for (const el of root.querySelectorAll(".n[data-k]")) {
     const v = valueFor(el.dataset.k, ids, r, s);
     if (v === undefined) continue;
     const [val, note] = Array.isArray(v) ? v : [v, null];
@@ -1849,20 +2004,34 @@ function patchSection(sec, r, s, stripsNow){
     el.dataset.v = val;
     if (note != null) { const a = el.nextElementSibling; if (a && a.classList.contains("aft")) a.dataset.next = note; }
   }
-  const cap = capAt(s);
-  if (sec._stripCap !== cap && stripsNow) {
-    for (const tr of rows) tr.lastElementChild.innerHTML = strip(tr.dataset.id, r);
-    sec._stripCap = cap;
+}
+const rowStrip = (tr, r) => { const st = tr.lastElementChild.firstElementChild; if (st) patchStrip(st, tr.dataset.id, r); };
+// Updates a visible tier and returns the parts it touched (its head and its rows on screen), for syncRolls
+function patchSection(sec, r, s, stripsNow){
+  const rows = [...sec.querySelectorAll("tbody tr[data-id]")], ids = rows.map(tr => tr.dataset.id);
+  sec._dirty = false;
+  // The head first: a tier with no rows can still have a line of its own for the target (and the odds in words)
+  const head = sec.querySelector(".tier-head"), live = [head], odds = String(state.odds);
+  patchNums(head, ids, r, s);
+  for (const e of sec.querySelectorAll(".odds-txt")) setTxt(e, odds);
+  if (!ids.length) return live;
+  const cap = capAt(s), strips = sec._stripCap !== cap && stripsNow;
+  for (const tr of rows) {
+    if (tr._vis === false) { tr._dirty = true; continue; }
+    patchNums(tr, ids, r, s);
+    if (strips) rowStrip(tr, r);
+    live.push(tr);
   }
+  if (strips) sec._stripCap = cap;
+  return live;
 }
 function patchTiers(r, s){
   const now = performance.now(), stripsNow = now - lastStripAt >= STRIP_MS, roots = [];
   let stale = false;
   for (const sec of $("tiers").querySelectorAll("section.tier[data-t]")) {
     if (VIS.get(sec) === false) { sec._dirty = true; continue; }
-    patchSection(sec, r, s, stripsNow);
+    roots.push(...patchSection(sec, r, s, stripsNow));
     if (sec._stripCap !== capAt(s)) stale = true;
-    roots.push(sec);
   }
   if (stripsNow) lastStripAt = now;
   clearTimeout(stripTimer);
@@ -1872,8 +2041,23 @@ function patchTiers(r, s){
 // A table that missed updates while off screen is brought up to date as it scrolls into view
 function catchUp(sec){
   if (!sec._dirty || !DATA) return;
-  patchSection(sec, state.cat === "art" ? state.rar : "all", state.star, true);
-  syncRolls([sec], true);
+  syncRolls(patchSection(sec, state.cat === "art" ? state.rar : "all", state.star, true), true);
+}
+// Rows on (or near) the screen; a row that missed updates catches up as it comes into view
+const rowIO = "IntersectionObserver" in window ? new IntersectionObserver(es => {
+  for (const en of es) { const tr = en.target; tr._vis = en.isIntersecting; if (tr._vis && tr._dirty) catchUpRow(tr); }
+}, { rootMargin: "120px 0px" }) : null;
+function observeRows(){
+  if (!rowIO) return;
+  rowIO.disconnect();
+  for (const tr of $("tiers").querySelectorAll("tbody tr[data-id]")) rowIO.observe(tr);
+}
+function catchUpRow(tr){
+  tr._dirty = false;
+  if (!DATA || !tr.isConnected) return;
+  const r = state.cat === "art" ? state.rar : "all";
+  patchNums(tr, [], r, state.star); rowStrip(tr, r);  // row numbers don't need the tier's other rows
+  syncRolls([tr], true);
 }
 
 /* Keep your place. Before a re-render, note the block at the top of the view (a tier table, Nerd Stuff
@@ -1926,13 +2110,15 @@ for (const ev of ["wheel", "touchstart", "keydown"]) addEventListener(ev, e => {
 /* Table motion (FLIP): note where each row sits before a re-render, then slide rows from their old
    spots to their new ones, fade in rows that are new to a table, and ease each table's height. */
 const FLIP_MS = 300, FLIP_EASE = "cubic-bezier(.2,.7,.2,1)";
+// Only rows on or near the screen are measured, here and after the render: the rest can't be seen to move, and
+// measuring a table row is slow in Safari (about 0.3 ms each, against a few µs for most elements)
 function snapRows(){
   const m = new Map();
   for (const sec of $("tiers").querySelectorAll("section.tier[data-t]")) {
     if (VIS.get(sec) === false) continue;  // off screen: nothing to animate, and measuring it would force a layout
-    const top = sec.getBoundingClientRect().top, t = sec.dataset.t;
-    m.set("h" + t, sec.getBoundingClientRect().height);
-    for (const tr of sec.querySelectorAll("tbody tr[data-id]")) m.set(t + "|" + tr.dataset.id, tr.getBoundingClientRect().top - top);
+    const box = sec.getBoundingClientRect(), t = sec.dataset.t;
+    m.set("h" + t, box.height);
+    for (const tr of sec.querySelectorAll("tbody tr[data-id]")) if (tr._vis !== false) m.set(t + "|" + tr.dataset.id, tr.getBoundingClientRect().top - box.top);
   }
   return m;
 }
@@ -1942,7 +2128,8 @@ function flipRows(prev){
   for (const sec of $("tiers").querySelectorAll("section.tier[data-t]")) {   // read everything first
     if (!prev.has("h" + sec.dataset.t) || !sec.getBoundingClientRect().height) continue;
     const box = sec.getBoundingClientRect(), t = sec.dataset.t;
-    const rows = [...sec.querySelectorAll("tbody tr[data-id]")].map(tr => [tr, prev.get(t + "|" + tr.dataset.id), tr.getBoundingClientRect().top - box.top]);
+    // A row measured before slides from there, so only those are measured now; any other row fades in where it is
+    const rows = [...sec.querySelectorAll("tbody tr[data-id]")].map(tr => { const old = prev.get(t + "|" + tr.dataset.id); return [tr, old, old == null ? 0 : tr.getBoundingClientRect().top - box.top]; });
     jobs.push([sec, prev.get("h" + t), box.height, rows]);
   }
   for (const [sec, oldH, newH, rows] of jobs) {                               // then animate
@@ -2082,6 +2269,44 @@ function rollReward(){
     reward.push(keys[lo]);
   }
 }
+// A simulator tile for a copy of an item in rarity r
+const rewardTile = (id, r) => { const it = DATA.items[id]; return tileHtml(it.i, r, `data-id="${id}" data-r="${r}" tabindex="0" role="img" aria-label="${r ? RARITIES[r] + " " : ""}${it.n}"`); };
+/* A relaunch keeps the tiles that come back (the same item and rarity, by its place among that item's copies) and
+   builds only the new ones: far less work for the browser (styles, layout, icons; it was most of a relaunch, ~40 ms in
+   Safari), no icon reloads (which blink on iOS), and a kept tile's shine carries on. In one sort order the tiles always
+   come in the same order whatever the haul (it depends only on the items), so the kept ones never move in the page and
+   the new ones go in between. Returns false where that doesn't hold (another sort order, or the first draw), and the
+   grid is built afresh. */
+const tileTpl = document.createElement("template");
+function patchGrid(grid, sections, head){
+  if (grid._sort !== state.sort) return false;
+  for (const ch of [...grid.children]) if (!ch.classList.contains("rg-sec")) ch.remove();  // "no data" note
+  const boxes = new Map([...grid.children].map(b => [b.firstElementChild.dataset.c, b]));
+  const keyed = list => { const n = {}; return list.map(([id, r]) => { const b = id + "|" + r; n[b] = (n[b] || 0) + 1; return b + "|" + n[b]; }); };
+  let prev = null;
+  for (const sec of sections) {
+    let box = boxes.get(sec.c); boxes.delete(sec.c);
+    if (!box) {
+      box = document.createElement("div"); box.className = "rg-sec"; box.innerHTML = `<div class="rg-head" data-c="${sec.c}"></div>`;
+      grid.insertBefore(box, prev ? prev.nextSibling : grid.firstChild);
+    }
+    prev = box;
+    box.firstElementChild.innerHTML = head(sec);
+    const want = keyed(sec.items), keep = new Set(want);
+    const tiles = [...box.children].slice(1), had = keyed(tiles.map(el => [el.dataset.id, el.dataset.r])), hadSet = new Set(had);
+    let i = 0;
+    for (let j = 0; j < want.length; j++) {
+      while (i < tiles.length && !keep.has(had[i])) tiles[i++].remove();
+      if (i < tiles.length && had[i] === want[j]) { i++; continue; }
+      if (hadSet.has(want[j])) return false;  // out of order after all: build it afresh
+      tileTpl.innerHTML = rewardTile(...sec.items[j]);
+      box.insertBefore(tileTpl.content.firstElementChild, tiles[i] || null);
+    }
+    while (i < tiles.length) tiles[i++].remove();
+  }
+  for (const b of boxes.values()) b.remove();
+  return true;
+}
 const CAT_ORDER = { art: 0, stone: 1, ing: 2, frag: 3 };
 const CAT_NAME = { art: "Artifacts", stone: "Stones", ing: "Ingredients", frag: "Stone fragments" };
 // The simulator's groups: stone fragments (exactly the tier 1 stones) get their own, last
@@ -2099,8 +2324,11 @@ function rewardSections(){
   });
   return ["art", "stone", "ing", "frag"].map(c => ({ c, items: sorted.filter(([id]) => rwCat(DATA.items[id]) === c) })).filter(x => x.items.length);
 }
-function renderReward(){
+// `syncAll`: a full render syncs every number on the page itself, once, after this; anything else (a relaunch, a new
+// sort, the re-roll after a slider) syncs just the simulator's
+function renderReward(syncAll = false){
   if (!DATA) return;
+  const sync = () => syncAll ? null : syncRolls([$("reward-stats"), $("reward-grid"), $("reward-list")]);
   const sh = ship(), m = mission();
   const key = [state.ship, state.len, curTgt, state.star, capAt(state.star)].join("|");
   if (key !== rewardKey) { rewardKey = key; launches = 1; rollReward(); }  // new settings start a fresh count
@@ -2112,13 +2340,19 @@ function renderReward(){
   document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === state.sort)));
   setInner($("reward-sub"), `One simulated return from ${state.star === 8 ? "an" : "a"} ${starTxt(state.star)} ${m.label.toLowerCase()} ${shipTag(sh)}${tgtPhrase()}.`);
   $("share-haul").hidden = !reward;
+  const grid = $("reward-grid");
   if (!reward) {
     $("reward-n").innerHTML = ""; lc.classList.remove("show");
-    $("reward-grid").innerHTML = `<div class="empty" style="color:var(--space-fg)">No drop data for this star level, so there's nothing to simulate.</div>`;
+    grid.innerHTML = `<div class="empty" style="color:var(--space-fg)">No drop data for this star level, so there's nothing to simulate.</div>`; grid._drawn = grid._sort = null;
     $("reward-list").innerHTML = "";
-    syncRolls();
+    sync();
     return;
   }
+  // The same haul in the same order is already on screen (a full render for, say, another rarity filter): leave the tiles
+  // and list as they are. Rebuilt, every icon would reload (blinking on iOS) and every tile's shine restart.
+  const drawn = `${rewardSerial}|${state.sort}`;  // rewardSerial changes with every roll: new settings or a relaunch
+  if (grid._drawn === drawn) { queueFloat(); sync(); return; }
+  grid._drawn = drawn;
   const sections = rewardSections();
   // Header counts: copies by rarity (coloured), then by tier
   const secHead = (pre, sec) => {
@@ -2130,13 +2364,11 @@ function renderReward(){
   };
   $("reward-n").innerHTML = `<b>${N("r|n", reward.length, "int")}</b> items`;
   const gridBefore = snapGrid();
-  $("reward-grid").innerHTML = sections.map(sec =>
-    `<div class="rg-sec"><div class="rg-head" data-c="${sec.c}">${secHead("g", sec)}</div>` +
-    sec.items.map(([id, r]) => {
-      const it = DATA.items[id];
-      return tileHtml(it.i, r, `data-id="${id}" data-r="${r}" tabindex="0" role="img" aria-label="${r ? RARITIES[r] + " " : ""}${it.n}"`);
-    }).join("") + `</div>`
-  ).join("");
+  if (!patchGrid(grid, sections, sec => secHead("g", sec)))
+    grid.innerHTML = sections.map(sec =>
+      `<div class="rg-sec"><div class="rg-head" data-c="${sec.c}">${secHead("g", sec)}</div>` + sec.items.map(([id, r]) => rewardTile(id, r)).join("") + `</div>`
+    ).join("");
+  grid._sort = state.sort;
   flipGrid(gridBefore);
   queueFloat();
   $("reward-list").innerHTML = sections.map(sec => {
@@ -2151,7 +2383,7 @@ function renderReward(){
       return `<li data-id="${g.id}" data-r="${g.r}" tabindex="0"><span class="tpill tr${g.r}">T${it.t}</span><span class="qty">${N(`q|${g.id}|${g.r}`, g.n, "int")}×</span><img src="${icon(it.i)}" alt=""><span>${rar}${it.n}</span>${isTgt(g.id) ? TGT_MARK : ""}</li>`;
     }).join("") + `</ul></div>`;
   }).join("");
-  syncRolls();
+  sync();
 }
 
 /* Sharing. A link to this exact view (see linkCode) goes to the share sheet on phones and tablets, and to the
@@ -2360,89 +2592,6 @@ async function shareHaul(){
   apply();
 })();
 
-/* Install as an app. Where the browser can install it, the intro link appears and the panel opens by itself
-   until dismissed (the link always reopens it); where it can't, both stay hidden. Running installed, or in a
-   Chromium tab once the app is installed, the intro says so instead. Steps and the panel title are tailored to the detected device and browser. */
-(() => {
-  const KEY = "mission-odds-install-dismissed", INSTALLED = "mission-odds-installed";
-  const panel = $("install"), link = $("install-link"), go = $("install-go");
-  const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  // Installed, the app asks the browser to keep its offline copy even when the device runs low on space. Chromium and
-  // Safari decide by themselves; Firefox would ask the user with a prompt, so it isn't asked there.
-  const persist = () => {
-    const s = navigator.storage;
-    if (s && s.persist && !/Firefox\//.test(navigator.userAgent)) s.persisted().then(p => p || s.persist()).catch(() => {});
-  };
-  // Chromium offers its install prompt only while the app isn't installed, and its installed apps share storage with its
-  // tabs. So the app notes that it's installed, and a tab in that browser says so too, until the browser offers the
-  // prompt again (it was uninstalled). Other browsers keep installed apps' storage apart or never say when one is
-  // removed, so they ignore the note.
-  const remember = on => { try { on ? localStorage.setItem(INSTALLED, "1") : localStorage.removeItem(INSTALLED); } catch (e) {} };
-  const markInstalled = () => { panel.hidden = true; link.hidden = true; $("install-status").hidden = false; remember(true); persist(); };
-  if (installed()) { markInstalled(); return; }
-  let known = false;
-  try { known = "onbeforeinstallprompt" in window && localStorage.getItem(INSTALLED) === "1"; } catch (e) {}
-  const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const ICON = {  // Lucide glyphs standing in for each browser's own button
-    share: svg('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'),
-    plus: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8M12 8v8"/>'),
-    dots: svg('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'),
-    hdots: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
-    menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
-    monitor: svg('<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 7v6m3-3-3 3-3-3M12 17v4M8 21h8"/>'),
-    app: svg('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M6 4v4M10 4v4"/>'),
-  };
-  // A browser control drawn inline; icon-only chips get hidden text for screen readers
-  // (a zero-width space gives icon-only chips a text baseline, so they line up with the words around them)
-  const key = (icon, text, sr = "") => `<span class="ui-key${text ? "" : " bare"}">${ICON[icon]}${text || "\u200b"}${sr ? `<span class="sr-only">${sr}</span>` : ""}</span>`;
-  const ua = navigator.userAgent;
-  const iPad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const iOS = iPad || /iPhone|iPod/.test(ua);
-  const android = /Android/.test(ua);
-  const samsung = /SamsungBrowser/.test(ua), edge = /Edg(A|iOS)?\//.test(ua), firefox = /Firefox\/|FxiOS/.test(ua);
-  const chromium = !firefox && (!!window.chrome || /Chrome\/|CriOS/.test(ua));
-  const other = /OPR\//.test(ua) ? "Opera" : /Vivaldi/.test(ua) ? "Vivaldi" : navigator.brave ? "Brave" : "";
-  const macSafari = !iOS && /Macintosh/.test(ua) && !chromium && !firefox && +(/Version\/(\d+)/.exec(ua) || [])[1] >= 17;
-  let where = "", how = "";
-  if (iOS) { where = iPad ? "iPad" : "iPhone"; how = `Tap ${key("share", "Share")} (in Safari it may be under ${key("hdots", "", "More")}), then ${key("plus", "Add to Home Screen")}. If you see <b>Open as Web App</b>, leave it on.`; }
-  else if (macSafari) { where = "Mac"; how = `In the menu bar choose <b>File</b> → ${key("app", "Add to Dock")}, or click ${key("share", "Share")} → <b>Add to Dock</b>.`; }
-  else if (android && samsung) { where = "Android"; how = `Tap ${key("menu", "Menu")} → <b>Add page to</b> → ${key("plus", "Home screen")}, or the install icon in the address bar.`; }
-  else if (android && firefox) { where = "Android"; how = `Tap ${key("dots", "Menu")} → ${key("plus", "Add to Home screen")}.`; }
-  else if (android && chromium) { where = "Android"; how = `Tap ${key("dots", "Menu")} → ${key("plus", "Add to Home screen")} (or <b>Install app</b>), then <b>Install</b>.`; }
-  else if (edge) { where = "Edge"; how = `Click ${key("app", "App available")} in the address bar, or open ${key("hdots", "", "Settings and more")} → <b>Apps</b> → <b>Install this site as an app</b>.`; }
-  else if (chromium && other) { where = other; how = `Click the install icon in the address bar, or look for <b>Install</b> in the browser's ${key("dots", "Menu")}.`; }
-  else if (chromium) { where = "Chrome"; how = `Click ${key("monitor", "Install")} at the right of the address bar, or open ${key("dots", "Menu")} → <b>Cast, save, and share</b> → <b>Install page as app</b>.`; }
-  if (!how) return;  // this browser can't install web apps: no link, no panel
-  $("h-install").textContent = `Install Ship Odditor on ${where}`;
-  $("install-why").textContent = "Once installed, it opens from your home screen or dock like an app, works offline, and updates automatically.";
-  $("install-how").innerHTML = how;
-  let dismissed = false;
-  try { dismissed = localStorage.getItem(KEY) === "1"; } catch (e) {}
-  const show = on => { panel.hidden = !on; link.setAttribute("aria-expanded", String(on)); };
-  const offer = () => { $("install-status").hidden = true; link.hidden = false; show(!dismissed); };
-  if (known) markInstalled(); else offer();
-  $("install-x").addEventListener("click", () => {
-    show(false); dismissed = true;
-    try { localStorage.setItem(KEY, "1"); } catch (e) {}
-    link.focus();
-  });
-  link.addEventListener("click", () => { show(true); panel.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" }); });
-  // Chromium browsers hand over their install prompt, so the panel can offer a one-click Install button
-  let deferred = null;
-  addEventListener("beforeinstallprompt", e => {
-    e.preventDefault(); deferred = e; go.hidden = false;
-    if (known) { known = false; remember(false); offer(); }  // it was uninstalled
-  });
-  go.addEventListener("click", async () => {
-    if (!deferred) return;
-    deferred.prompt();
-    const { outcome } = await deferred.userChoice.catch(() => ({}));
-    deferred = null; go.hidden = true;
-    if (outcome === "accepted") show(false);
-  });
-  addEventListener("appinstalled", () => { known = true; markInstalled(); });
-})();
-
 /* Offline and updates. The service worker keeps the whole app (data included) on the device, so it opens and
    works without a connection. It looks for a new version when the app comes back to the foreground and hourly
    while it's open; offline, the check just fails and the current version carries on. A new version only takes
@@ -2522,11 +2671,14 @@ if (location.hostname === "nich.codes") {
   }
 }
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+  // Registered once the page has loaded and drawn its tables: a first install downloads the whole app (every ship's
+  // targeted data included), which shouldn't compete with what the page needs to show first
+  const register = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
     const check = () => reg.update().catch(() => {});
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
     setInterval(check, 60 * 60 * 1000);
   }).catch(() => {});
+  afterTables(() => { if (document.readyState === "complete") register(); else addEventListener("load", register, { once: true }); });
   let controlled = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!controlled) { controlled = true; return; }  // the first install, not an update
@@ -2545,6 +2697,10 @@ function preloadIcons(){
   for (const u of urls) { const im = new Image(); im.decoding = "async"; im.src = u; if (im.decode) im.decode().catch(() => {}); warmIcons.push(im); }
 }
 
+// A saved target needs its ship's targeted file before the tables can show, so it downloads alongside the data rather
+// than after it (not when a link is opening another view). TARGETED_FILES, the files there are, comes from the build.
+const TARGETED_FILES = __TARGETED_FILES__;
+if (state.target !== "none" && !location.hash && TARGETED_FILES.includes(`${state.ship}/${state.len}`)) loadTargets(`${state.ship}/${state.len}`).catch(() => {});
 fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   DATA = d;
   // The footer's date comes from the data itself, so it can't fall out of step
@@ -2552,9 +2708,10 @@ fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.js
   if (!isNaN(when)) $("data-date").textContent = when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });  // "Dec 6, 2026"
   const view = consumeLink();
   wire(); render(); restorePlace(); goView(view);
-  (window.requestIdleCallback || (f => setTimeout(f, 300)))(preloadIcons);
+  idle(preloadIcons); idle(warmDigits);
 }).catch(err => {
   console.error(err);
+  document.documentElement.classList.add("ready");
   $("hero-title").textContent = "Couldn't load the drop data";
   $("tiers").innerHTML = `<div class="empty">Something went wrong loading the drop data (${err.message}). Reload the page to try again.</div>`;
 });

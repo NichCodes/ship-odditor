@@ -7,12 +7,13 @@ Inputs (from github.com/carpetsage/egg):
   egg/wasmegg/artifact-explorer/data/loot.json      player-submitted drop counts
   egg/wasmegg/_common/eiafx/eiafx-config.json       mission parameters
   egg/wasmegg/_common/eiafx/eiafx-data.json         item names, tiers, icons, qualities
-Output: app/data.json and app/targeted/<ship>.json
+Output: app/data.json and app/targeted/<ship>/<mission index>.json
 """
 import datetime
 import json
 import os
 import re
+import shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 EGG = os.path.join(os.environ.get("EGG_REPO", os.path.join(ROOT, "vendor", "egg")), "wasmegg")
 OUT = os.path.join(ROOT, "app")
@@ -129,8 +130,8 @@ for sid, name, icon, prefix in SHIPS:
                 continue
             entry = shares(tgt)
             # Targeted drops, keyed by target afx id. Only FTL ships can set a target (pre-FTL ships log
-            # a few hundred stray drops at most, so they're left out). The counts go to targeted/<ship>.json,
-            # loaded on demand; data.json keeps just the drop counts ("tn") so the target list can be built.
+            # a few hundred stray drops at most, so they're left out). The counts go to
+            # targeted/<ship>/<mission index>.json, loaded on demand; data.json keeps just the drop counts ("tn") so the target list can be built.
             if ftl_on:
                 tg = {str(t["targetAfxId"]): shares(t) for t in lv["targets"]
                       if t["targetAfxId"] != UNTARGETED and t["targetAfxId"] in target_ids
@@ -171,14 +172,15 @@ assert not missing_icons, f"target icon items not in data: {missing_icons}"
 path = os.path.join(OUT, "data.json")
 dump(data, path)
 print("items", len(data["items"]), "bytes", os.path.getsize(path))
-# Targeted counts, one file per FTL ship: {mission index: {star: {afxId: {n, d}}}}
+# Targeted counts, one file per FTL ship and mission length: targeted/<ship>/<mission index 0-2>.json, holding
+# {star: {afxId: {n, d}}}. A target picked loads only its own mission's counts (a whole ship's ran to 2 MB).
 tdir = os.path.join(OUT, "targeted")
-os.makedirs(tdir, exist_ok=True)
-for f in os.listdir(tdir):
-    if f.endswith(".json"): os.remove(os.path.join(tdir, f))
+shutil.rmtree(tdir, ignore_errors=True)
 for sid, t in targets_out.items():
-    tpath = os.path.join(tdir, f"{sid}.json")
-    dump(t, tpath)
-    print("targets", sid, "bytes", os.path.getsize(tpath))
+    os.makedirs(os.path.join(tdir, sid))
+    for mi, by_star in t.items():
+        tpath = os.path.join(tdir, sid, f"{mi}.json")
+        dump(by_star, tpath)
+        print("targets", f"{sid}/{mi}", "bytes", os.path.getsize(tpath))
 for s in ships_out:
     print(s["name"], s["maxStars"], [(m["label"], sorted(int(k) for k in m["levels"])) for m in s["missions"]])
