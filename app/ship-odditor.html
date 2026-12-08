@@ -59,6 +59,7 @@ html.holding{overflow-anchor:none}  /* while the page keeps your place itself (s
 #tiers > section.tier{content-visibility:auto;contain-intrinsic-size:auto 1000px}
 .reward{content-visibility:auto;contain-intrinsic-size:auto 1400px}
 .notes,.site-foot{content-visibility:auto;contain-intrinsic-size:auto 500px}
+/* A list scrolled to its end keeps the wheel or swipe: it doesn't go on to scroll the page under it (overscroll-behavior on .dd-list) */
 .scroll,.dd-list{scrollbar-color:var(--sb-thumb) transparent;scrollbar-width:thin}
 
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:var(--fs-body);line-height:1.5}
@@ -66,9 +67,13 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size
 h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spacing:.01em}
 h1{font-size:var(--fs-h1);font-weight:700}
 h2{font-size:var(--fs-h2);font-weight:600}
-.lede{color:color-mix(in srgb, var(--fg) 78%, var(--bg));max-width:60ch;margin:14px 0 0;font-size:var(--fs-h3);line-height:1.6;text-wrap:pretty}
-.lede-meta{margin:6px 0 0;font-size:var(--fs-small);color:var(--muted)}
-.lede-meta:not(:has(> :not([hidden]))){display:none}
+.lede{color:color-mix(in srgb, var(--fg) 78%, var(--bg));max-width:68ch;margin:12px 0 0;font-size:var(--fs-text);line-height:1.55;text-wrap:pretty}
+/* Under the intro: the install badge (outlined like the footer's GitHub one) or, installed, a note saying so. Gone while
+   the install card it opens is showing, and where the browser can't install */
+.lede-meta{display:flex;margin:10px 0 0;font-size:var(--fs-small);color:var(--muted);line-height:1.4}
+.lede-meta svg{width:15px;height:15px;flex:none}
+.lede-link[aria-expanded="true"]{display:none}
+.lede-meta:not(:has(> :not([hidden]):not(.lede-link[aria-expanded="true"]))){display:none}
 .label{font-size:var(--fs-micro);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .dim{color:var(--muted)}
 .nw{white-space:nowrap}
@@ -354,7 +359,7 @@ button:disabled .hsw{display:none}  /* a disabled control neither ticks nor acts
 .dd-list li.no-data{background:var(--bad-soft)} .dd-list li.no-data .tgt-n{color:var(--bad);opacity:1}
 .dd-list li.small-data.active{background:color-mix(in srgb, var(--accent) 14%, var(--warn-soft))}
 .dd-list li.no-data.active{background:color-mix(in srgb, var(--accent) 14%, var(--bad-soft))}
-.dd-list{position:absolute;top:calc(100% + 4px);left:0;min-width:100%;max-height:min(60vh,440px);overflow:auto;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22);z-index:30}
+.dd-list{position:absolute;top:calc(100% + 4px);left:0;min-width:100%;max-height:min(60vh,440px);overflow:auto;overscroll-behavior:contain;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22);z-index:30}
 .dd-list:focus{outline:none}
 .dd-list li{display:flex;align-items:center;padding:6px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .dd-list li.active{background:color-mix(in srgb, var(--accent) 14%, transparent)}
@@ -451,7 +456,7 @@ td.r0,td.r1,td.r2,td.r3{font-weight:700}
 @media (pointer:coarse){ .gh-ver{height:32px} .gh-ic{padding:0 9px} }
 .foot-meta{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:-6px!important;font-size:var(--fs-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .foot-meta a{text-decoration:none} .foot-meta a:hover{text-decoration:underline}
-.credits{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 28px;margin:0;padding-top:12px;border-top:1px solid var(--line)}
+.credits{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 28px;margin:0;padding-top:12px;border-top:1px solid var(--line)}
 .credits dt{font-size:var(--fs-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg);margin-bottom:2px}
 .credits dd{margin:0;text-wrap:pretty}
 .foot-note{padding-top:10px;border-top:1px solid var(--line)}
@@ -562,28 +567,39 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 .float-dock.show .float-reroll{opacity:1;visibility:visible;transform:none;transition:opacity .25s ease,transform .25s ease}
 /* While flying between the page and the corner, the copy is fully shown and moved only by its animation */
 .float-dock .float-reroll.fly{opacity:1;visibility:visible;transition:none}  /* beats the show/hide transitions */
-/* "Updated": a brief note at the bottom left after the page reloaded into a new version */
+/* A brief note at the bottom left: after the page reloaded into a new version, and when the app is installed */
 .update-note{position:fixed;left:max(16px, env(safe-area-inset-left, 0px));bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:20;
   background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:var(--fs-text);
   box-shadow:0 8px 24px rgba(0,0,0,.2);transition:opacity .4s ease}
 .update-note.gone{opacity:0}
+.update-note.ok{display:flex;align-items:center;gap:7px}
+.update-note.ok svg{width:16px;height:16px;flex:none;color:var(--ok)}
 /* Install-as-an-app panel (PWA build) and the intro link that reopens it */
-.lede-link{font:inherit;color:var(--muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
-.lede-link:hover{color:var(--fg)}
-/* Inline, so the words sit on the line's baseline like the link's (an inline-flex box took its baseline from the
-   icon's bottom and rode ~3px high); the icon is centred on the capitals (cap height .668em) */
-.lede-installed{white-space:nowrap}
-.lede-installed svg{width:1.05em;height:1.05em;color:var(--ok);vertical-align:-.191em;margin-right:5px}
+.lede-link{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;font:inherit;font-weight:600;color:var(--accent);background:none;cursor:pointer;
+  border:1px solid color-mix(in srgb, var(--accent) 40%, var(--line));border-radius:6px;transition:border-color .15s,background-color .15s}
+.lede-link:hover{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 8%, transparent)}
+@media (pointer:coarse){ .lede-link{height:32px;padding:0 11px} }
+/* Installed: a green badge in the install badge's place, so it reads as the app's state */
+.lede-installed{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;white-space:nowrap;font-weight:600;color:var(--ok);
+  border:1px solid color-mix(in srgb, var(--ok) 40%, var(--line));border-radius:6px;background:color-mix(in srgb, var(--ok) 7%, transparent)}
+@media (pointer:coarse){ .lede-installed{height:32px;padding:0 11px} }
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.install{position:relative;display:flex;gap:14px;align-items:flex-start;padding:14px 46px 14px 16px;border:1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
-  border-radius:12px;background:color-mix(in srgb, var(--accent) 7%, var(--surface))}
-.install-badge{flex:none;width:24px;height:24px;color:var(--accent)}
-.install-body{display:grid;gap:6px;min-width:0}
-.install h2{margin:0;line-height:24px}  /* one line = the icon's height, so they line up */
-.install p{margin:0;line-height:1.55}
-.install-go{justify-self:start;margin-top:4px;background:var(--accent);color:var(--surface);border-color:transparent;font-weight:700}
+/* A card like the footer: a heading row (icon, title and what installing gives you, the one-click Install where the
+   browser offers it, and ×), then the steps, numbered: one to a line on phones, in a row where there's room */
+.install{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:var(--fs-text);line-height:1.5}
+.install-head{display:flex;align-items:flex-start;gap:10px}
+.install-badge{flex:none;width:20px;height:20px;margin-top:1px;color:var(--accent)}
+.install-body{flex:1;min-width:0}
+.install h2{margin:0;font-size:var(--fs-h3);line-height:22px}
+.install p{margin:1px 0 0;color:var(--muted)}
+.install-go{flex:none;align-self:center;background:var(--accent);color:var(--surface);border-color:transparent;font-weight:700}
 .install-go:hover{border-color:transparent;background:color-mix(in srgb, var(--accent) 86%, var(--fg))}
-.install-x{position:absolute;top:8px;right:8px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.install-steps{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0;padding:10px 0 0 30px;border-top:1px solid var(--line);list-style:none;counter-reset:step}
+.install-steps li{counter-increment:step;position:relative;padding-left:26px;min-width:0;text-wrap:pretty}
+.install-steps li::before{content:counter(step);position:absolute;left:0;top:.1em;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;
+  font:700 var(--fs-micro)/1 var(--font-display);color:var(--accent);background:color-mix(in srgb, var(--accent) 12%, transparent)}
+@media (max-width:700px){ .install-steps{flex-direction:column;padding-left:0} }
+.install-x{flex:none;margin:-6px -8px -6px 0;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
 .install-x:hover{color:var(--fg);background:color-mix(in srgb, var(--fg) 8%, transparent)}
 .install-x:focus-visible,.lede-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .install-x svg{width:18px;height:18px}
@@ -591,7 +607,7 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 .ui-key{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-weight:600;white-space:nowrap;line-height:1.5}
 .ui-key svg{width:1.05em;height:1.05em;vertical-align:-.17em;margin-right:4px}
 .ui-key.bare svg{margin-right:0}
-@media (pointer:coarse){.install-x{width:44px;height:44px;top:2px;right:2px}}
+@media (pointer:coarse){.install-x{width:44px;height:44px;margin:-12px -12px -12px 0}}
 /* Small icons in front of item names mentioned in text */
 .itemtag{white-space:nowrap}
 /* Text that sits with an icon (ship and item mentions, the target word, install chips, the installed note) reads
@@ -634,7 +650,7 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 @keyframes afx-pulse{0%,100%{opacity:.45}50%{opacity:1}}
 
 /* Phones: smaller display headings only; text sizes stay the same at every width */
-@media (max-width:520px){:root{--fs-h1:1.5rem;--fs-hero:1.25rem}.logo{width:3rem;height:3rem}.subtitle{font-size:var(--fs-text)}.hero img{width:72px;height:72px}}
+@media (max-width:520px){:root{--fs-h1:1.5rem;--fs-hero:1.25rem}.wrap{padding-top:18px}.logo{width:2.75rem;height:2.75rem}.brand{gap:10px}.subtitle{font-size:var(--fs-text)}.hero img{width:72px;height:72px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.tb-mission,.tb-scrim{animation:none!important}.rw .ray,.rw .core{animation:none}.rw .core{opacity:.8}.rw .ra{opacity:.7}}
 </style>
 
@@ -656,22 +672,24 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
         <button type="button" class="theme-btn" id="theme" aria-label="Theme: Auto"><span id="theme-icon" aria-hidden="true"></span></button>
       </div>
     </div>
-    <p class="lede">Drop odds for every Egg, Inc. ship, mission length, target, and star level, measured from player-logged missions. Adjusts to your Zero-G and FTL research, and simulates a launch's rewards. Everything runs on your device; all it sends is an anonymous visit count and page-speed measurements, with no cookies.</p>
+    <p class="lede">Drop odds for every Egg, Inc. ship, mission length, target, and star level, measured from player-logged missions. Set your Zero-G and FTL research, and simulate a launch's rewards.</p>
     <p class="lede-meta">
-      <button type="button" class="lede-link" id="install-link" aria-controls="install" aria-expanded="false" hidden>Can be installed to your device.</button>
-      <span class="lede-installed icon-text" id="install-status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>Installed to your device.</span>
+      <button type="button" class="lede-link" id="install-link" aria-controls="install" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Install the app</button>
+      <span class="lede-installed" id="install-status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>Installed on this device</span>
     </p>
   </header>
 
   <section class="install" id="install" aria-labelledby="h-install" hidden>
-    <svg class="install-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-    <div class="install-body">
-      <h2 id="h-install">Install Ship Odditor</h2>
-      <p id="install-why"></p>
-      <p id="install-how"></p>
+    <div class="install-head">
+      <svg class="install-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+      <div class="install-body">
+        <h2 id="h-install">Install Ship Odditor</h2>
+        <p id="install-why"></p>
+      </div>
       <button type="button" class="linkbtn install-go" id="install-go" hidden>Install</button>
+      <button type="button" class="install-x" id="install-x" aria-label="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
-    <button type="button" class="install-x" id="install-x" aria-label="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <ol class="install-steps" id="install-how"></ol>
   </section>
 <script>
 /* Install as an app. Where the browser can install it, the intro link appears and the panel opens by itself
@@ -719,19 +737,20 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
   const chromium = !firefox && (!!window.chrome || /Chrome\/|CriOS/.test(ua));
   const other = /OPR\//.test(ua) ? "Opera" : /Vivaldi/.test(ua) ? "Vivaldi" : navigator.brave ? "Brave" : "";
   const macSafari = !iOS && /Macintosh/.test(ua) && !chromium && !firefox && +(/Version\/(\d+)/.exec(ua) || [])[1] >= 17;
-  let where = "", how = "";
-  if (iOS) { where = iPad ? "iPad" : "iPhone"; how = `Tap ${key("share", "Share")} (in Safari it may be under ${key("hdots", "", "More")}), then ${key("plus", "Add to Home Screen")}. If you see <b>Open as Web App</b>, leave it on.`; }
-  else if (macSafari) { where = "Mac"; how = `In the menu bar choose <b>File</b> → ${key("app", "Add to Dock")}, or click ${key("share", "Share")} → <b>Add to Dock</b>.`; }
-  else if (android && samsung) { where = "Android"; how = `Tap ${key("menu", "Menu")} → <b>Add page to</b> → ${key("plus", "Home screen")}, or the install icon in the address bar.`; }
-  else if (android && firefox) { where = "Android"; how = `Tap ${key("dots", "Menu")} → ${key("plus", "Add to Home screen")}.`; }
-  else if (android && chromium) { where = "Android"; how = `Tap ${key("dots", "Menu")} → ${key("plus", "Add to Home screen")} (or <b>Install app</b>), then <b>Install</b>.`; }
-  else if (edge) { where = "Edge"; how = `Click ${key("app", "App available")} in the address bar, or open ${key("hdots", "", "Settings and more")} → <b>Apps</b> → <b>Install this site as an app</b>.`; }
-  else if (chromium && other) { where = other; how = `Click the install icon in the address bar, or look for <b>Install</b> in the browser's ${key("dots", "Menu")}.`; }
-  else if (chromium) { where = "Chrome"; how = `Click ${key("monitor", "Install")} at the right of the address bar, or open ${key("dots", "Menu")} → <b>Cast, save, and share</b> → <b>Install page as app</b>.`; }
+  // The steps, in order; `home` is where the installed app opens from
+  let where = "", home = "", how = null;
+  if (iOS) { where = iPad ? "iPad" : "iPhone"; home = "your home screen"; how = [`Tap ${key("share", "Share")} (in Safari it may be under ${key("hdots", "", "More")})`, `Choose ${key("plus", "Add to Home Screen")}`, `If you see <b>Open as Web App</b>, leave it on, then tap <b>Add</b>`]; }
+  else if (macSafari) { where = "Mac"; home = "the Dock"; how = [`Choose <b>File</b> in the menu bar, or click ${key("share", "Share")}`, `Choose ${key("app", "Add to Dock")}`]; }
+  else if (android && samsung) { where = "Android"; home = "your home screen"; how = [`Tap ${key("menu", "Menu")}`, `Choose <b>Add page to</b>, then ${key("plus", "Home screen")}`]; }
+  else if (android && firefox) { where = "Android"; home = "your home screen"; how = [`Tap ${key("dots", "Menu")}`, `Choose ${key("plus", "Add to Home screen")}`]; }
+  else if (android && chromium) { where = "Android"; home = "your home screen"; how = [`Tap ${key("dots", "Menu")}`, `Choose ${key("plus", "Add to Home screen")} (or <b>Install app</b>)`, `Tap <b>Install</b>`]; }
+  else if (edge) { where = "Edge"; home = "your apps"; how = [`Click ${key("app", "App available")} in the address bar (or ${key("hdots", "", "Settings and more")} → <b>Apps</b> → <b>Install this site as an app</b>)`, `Click <b>Install</b>`]; }
+  else if (chromium && other) { where = other; home = "your apps"; how = [`Click the install icon in the address bar, or <b>Install</b> in the browser's ${key("dots", "Menu")}`, `Click <b>Install</b>`]; }
+  else if (chromium) { where = "Chrome"; home = "your apps"; how = [`Click ${key("monitor", "Install")} at the right of the address bar (or ${key("dots", "Menu")} → <b>Cast, save, and share</b> → <b>Install page as app</b>)`, `Click <b>Install</b>`]; }
   if (!how) return;  // this browser can't install web apps: no link, no panel
   $("h-install").textContent = `Install Ship Odditor on ${where}`;
-  $("install-why").textContent = "Once installed, it opens from your home screen or dock like an app, works offline, and updates automatically.";
-  $("install-how").innerHTML = how;
+  $("install-why").textContent = `It opens from ${home} like an app, works offline, and updates itself.`;
+  $("install-how").innerHTML = how.map(s => `<li>${s}</li>`).join("");
   let dismissed = false;
   try { dismissed = localStorage.getItem(KEY) === "1"; } catch (e) {}
   const show = on => { panel.hidden = !on; link.setAttribute("aria-expanded", String(on)); };
@@ -932,6 +951,7 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
       <div><dt>Drop counts</dt><dd>Menno's <a href="https://wasmegg-carpet.netlify.app/rockets-tracker/" target="_blank" rel="noopener">drop data tool</a>, as published by the <a href="https://wasmegg-carpet.netlify.app/artifact-explorer/" target="_blank" rel="noopener">wasmegg-carpet artifact explorer</a></dd></div>
       <div><dt>Game data</dt><dd>Mission parameters, item data, and images from <a href="https://github.com/carpetsage/egg" target="_blank" rel="noopener">carpetsage/egg</a> and <a href="https://github.com/carpetsage/eggincassets" target="_blank" rel="noopener">carpetsage/eggincassets</a></dd></div>
       <div><dt>Icons and fonts</dt><dd><a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC License); Chakra Petch and Atkinson Hyperlegible (SIL Open Font License)</dd></div>
+      <div><dt>Privacy</dt><dd>Runs on your device. No cookies, just anonymous visit and speed stats.</dd></div>
     </dl>
     <p class="foot-note">An unofficial, open-source fan project. Not affiliated with Auxbrain.</p>
   </footer>
@@ -1585,7 +1605,11 @@ function makeDropdown(rootId, getOptions, getValue, onChange, note = ""){
 
 /* Controls */
 let shipDD, lenDD, tgtDD, starsDD, catsDD, rarDD;
-const CATS = [["art", "Artifacts", "Art"], ["stone", "Stones", "Stones"], ["ing", "Ingredients", "Ingr."]];  // value, name, shorthand
+const CATS = [["art", "Artifacts"], ["stone", "Stones"], ["ing", "Ingredients"]];  // value, name
+// Each kind's icon in the Items dropdown and pill: one well-known item of it, picked to read at 22 px and to look unlike
+// the other two (owner, Dec 2026)
+const CAT_ICON = { art: "afx_puzzle_cube_4.webp", stone: "afx_soul_stone_4.webp", ing: "afx_solar_titanium_3.webp" };
+const catIco = c => `<img class="item-ico" src="${icon(CAT_ICON[c])}" alt="">`;
 // A pill for the folded toolbar. With `short`, narrow screens show that instead ("" = just the icon).
 // `o` is its place in the order pills are shortened when the row is full (fitPills).
 const tbPill = (text, { ico = "", short, cls = "", style = "", o } = {}) =>
@@ -1639,7 +1663,7 @@ function wire(){
     () => state.star,
     v => { state.star = v; render(); });
   catsDD = makeDropdown("cats-dd",
-    () => CATS.map(([value, name]) => ({ value, text: name, html: `<span class="dd-t">${name}</span>` })),
+    () => CATS.map(([value, name]) => ({ value, text: name, html: `${catIco(value)}<span class="dd-t">${name}</span>` })),
     () => state.cat,
     v => { state.cat = v; render(); });
   rarDD = makeDropdown("rar-dd",
@@ -1799,7 +1823,7 @@ function renderTop(sh, m, s, full = true){
     tbPill(m.label, { ico: `<i class="len-dot l${state.len}"></i>`, short: "", o: 6 }),
     g ? tbPill(g.n, { ico: `<img class="item-ico" src="${icon(DATA.items[g.i].i)}" alt="">`, short: "", cls: "tgt", o: 7 }) : "",
     tbPill(`${s}★`),
-    tbPill(cat[1], { short: cat[2], o: 4 }),
+    tbPill(cat[1], { ico: catIco(cat[0]), short: "", o: 4 }),
     rarOn ? tbPill(RARITIES[state.rar], { ico: `<i class="len-dot rd${state.rar}"></i>`, short: "", cls: `r${state.rar}`, o: 5 }) : "",
     state.dcap > 1 ? tbPill(DCAP_NAME[state.dcap].replace(/^./, c => c.toUpperCase()), { ico: `<img class="item-ico" src="${icon(DCAP_ICON)}" alt="">`, short: `${state.dcap}×`, cls: `x${state.dcap}`, o: 3 }) : "",
     tbPill(`Zero-G ${state.zerog}`, { ico: ZEROG_SVG, short: `${state.zerog}`, o: 0 }),
@@ -2749,20 +2773,44 @@ function restorePlace(){
   const back = () => {
     const el = savedPlace.view && anchorEl(savedPlace.view.key);
     if (el) { scrollBy(0, el.getBoundingClientRect().top - savedPlace.view.top); holdView(savedPlace.view); } else scrollTo(0, savedPlace.y);
-    const note = $("update-note");
-    note.textContent = updateText(savedPlace);
-    note.hidden = false;
-    // Counts down only while the page is on screen, so switching away doesn't use up the note's time
-    let left = NOTE_MS, since = 0, timer = 0;
-    const done = () => { document.removeEventListener("visibilitychange", tick); note.classList.add("gone"); setTimeout(() => { note.hidden = true; note.classList.remove("gone"); }, 400); };
-    const tick = () => {
-      if (document.hidden) { if (timer) { clearTimeout(timer); timer = 0; left -= performance.now() - since; } }
-      else if (!timer) { since = performance.now(); timer = setTimeout(done, Math.max(left, 0)); }
-    };
-    document.addEventListener("visibilitychange", tick); tick();
+    showNote(updateText(savedPlace));
   };
   afterTables(back);
 }
+// The note at the bottom left, for NOTE_MS of time on screen (the countdown pauses while the page is hidden, so
+// switching away doesn't use it up). `ok` puts a green check before it. A note that comes while another is up waits.
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>';
+let noteUp = false; const noteQueue = [];
+function showNote(text, ok = false){
+  if (noteUp) { noteQueue.push([text, ok]); return; }
+  noteUp = true;
+  const note = $("update-note");
+  note.innerHTML = ok ? CHECK_SVG : ""; note.append(text);
+  note.classList.toggle("ok", ok); note.hidden = false;
+  let left = NOTE_MS, since = 0, timer = 0;
+  const done = () => {
+    document.removeEventListener("visibilitychange", tick); note.classList.add("gone");
+    setTimeout(() => { note.hidden = true; note.classList.remove("gone"); noteUp = false; if (noteQueue.length) showNote(...noteQueue.shift()); }, 400);
+  };
+  const tick = () => {
+    if (document.hidden) { if (timer) { clearTimeout(timer); timer = 0; left -= performance.now() - since; } }
+    else if (!timer) { since = performance.now(); timer = setTimeout(done, Math.max(left, 0)); }
+  };
+  document.addEventListener("visibilitychange", tick); tick();
+}
+// Installing, said once: the first time the installed app opens, once its offline copy is ready (on iPhone the installed
+// app keeps its own storage and downloads everything on that first launch, so "offline" waits for the service worker to
+// be active); and in a Chromium tab that just installed it, where to find it
+const WELCOMED = "mission-odds-welcomed";
+if ((matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) && "serviceWorker" in navigator) {
+  let seen = false;
+  try { seen = localStorage.getItem(WELCOMED) === "1"; } catch (e) {}
+  if (!seen) navigator.serviceWorker.ready.then(() => afterTables(() => {
+    try { localStorage.setItem(WELCOMED, "1"); } catch (e) {}
+    showNote("Installed. Ready to work offline.", true);
+  }));
+}
+addEventListener("appinstalled", () => showNote(`Installed. Open Ship Odditor from ${matchMedia("(pointer: coarse)").matches ? "your home screen" : "your apps"}.`, true));
 // What the update brought: a new version, new drop data, both, or (same version and data) just a new build. A save
 // from an older page has no version or data date; it gets both.
 function updateText(saved){
@@ -2818,7 +2866,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 // their icons ready instead of popping in. The references keep the decoded images in memory.
 const warmIcons = [];
 function preloadIcons(){
-  const urls = new Set([...DATA.ships.map(sh => icon(sh.icon)), ...Object.values(DATA.targets).map(g => icon(DATA.items[g.i].i))]);
+  const urls = new Set([...DATA.ships.map(sh => icon(sh.icon)), ...Object.values(DATA.targets).map(g => icon(DATA.items[g.i].i)), ...Object.values(CAT_ICON).map(icon)]);
   for (const u of urls) { const im = new Image(); im.decoding = "async"; im.src = u; if (im.decode) im.decode().catch(() => {}); warmIcons.push(im); }
 }
 

@@ -13,6 +13,12 @@ All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are
 - On phones, the settings drawer now lies over the page instead of pushing it down: the page behind it dims and stays
   where it was, and a tap on it, the new Done button, or Escape closes the drawer.
 - Fixed on iPhone (iOS 26): a hazy blur over the toolbar at the top of the screen.
+- A more compact top of the page: a one-sentence intro, an "Install the app" button, and a smaller install card with
+  numbered steps. The privacy note moved to a new Privacy column in the footer.
+- The settings' Items dropdown shows an icon for Artifacts, Stones, and Ingredients.
+- Installing is confirmed: the installed app says it's ready to work offline on its first launch, and the top of the
+  page shows an Installed badge.
+- Fixed: scrolling past the end of a settings dropdown list no longer scrolls the page under it.
 
 ## 1.5.1 (2026-12-08)
 

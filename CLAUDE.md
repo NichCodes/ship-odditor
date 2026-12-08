@@ -217,7 +217,7 @@ download). `seen()` reads them; `share()` divides by `n`. `build_data.py` fails 
 zerog (0-10), dcap (1|2|3, capacity event multiplier; an early save's `true` loads as 2), ftl (0-60), odds (1-99), sort ("tier"|"rarity")`. Saved to `localStorage["mission-odds"]`
 (debounced; flushed on `pagehide`) and **validated field by field on load** (old or damaged saves fall back to
 defaults). Theme: `localStorage["mission-odds-theme"]`. Dismissed install panel:
-`localStorage["mission-odds-install-dismissed"]`; installed (for Chromium tabs): `localStorage["mission-odds-installed"]`. After an update's reload, `sessionStorage["mission-odds-updated"]` briefly holds your place. Keep these key names, or existing users lose their settings.
+`localStorage["mission-odds-install-dismissed"]`; installed (for Chromium tabs): `localStorage["mission-odds-installed"]`; the install note shown once: `localStorage["mission-odds-welcomed"]`. After an update's reload, `sessionStorage["mission-odds-updated"]` briefly holds your place. Keep these key names, or existing users lose their settings.
 
 **Targets.** `state.target` is what the user picked; `curTgt` (set at the top of `render()`) is the target in
 effect: null on pre-FTL ships or when the mission has no data for it, so the choice survives switching ships.
@@ -349,6 +349,7 @@ Otherwise, and with reduced motion, it fades.
 **Other pieces.**
 
 - `makeDropdown`: accessible custom listbox (native selects can't show icons); rows are flex (icon + `.dd-t`).
+  A list scrolled to its end keeps the wheel or swipe (`overscroll-behavior: contain`); it used to scroll the page under it.
   Optional non-option note at the bottom (used for hidden fragments). Keys and hover move the highlight in place
   (`setActive`); the list is built only when it opens. Icons are preloaded in idle time
   (`preloadIcons`).
@@ -359,11 +360,15 @@ Otherwise, and with reduced motion, it fades.
   event lengthens the mission card, and Safari's scroll to keep your place closed the tip just opened (Dec 2026).
 - Install panel (`#install`): only where the browser can install (iOS/iPadOS, Safari 17+ on Mac, Android
   browsers, Chrome/Edge/other Chromium desktop) and not already running standalone; opens by itself until
-  dismissed. Title names the device; steps use Lucide glyphs in `.ui-key` chips; Chromium's
-  `beforeinstallprompt` adds an Install button. Its code is its own inline `<script>` right after the panel, so the
-  panel is decided before the first paint (shown later, it pushed the page down). The intro link (faded, dotted underline) shows only where install
-  is possible and always reopens it; running installed, the intro says "Installed to your device." after a green
-  check, centred on the capitals (inline, so it keeps the line's baseline; an inline-flex box rode ~3 px high).
+  dismissed. A card like the footer: a heading row (icon, "Install Ship Odditor on <device>", where it opens from, and
+  ×), then the steps as a numbered list (`#install-how`, an `<ol>`: one to a line under 700 px, in a row above),
+  using Lucide glyphs in `.ui-key` chips; Chromium's `beforeinstallprompt` adds an Install button to the heading row. Its code is its own inline `<script>` right after the panel, so the
+  panel is decided before the first paint (shown later, it pushed the page down). The intro's install badge shows only where install
+  is possible and always reopens it; running installed, a green badge in its place says "Installed on this device".
+  Installing is also said once in the note at the bottom left (`showNote`, shared with the update note; a second note
+  waits for the first): the installed app's first launch says "Installed. Ready to work offline." once its service
+  worker is active (on iPhone the installed app has its own storage and downloads everything then, so "offline" waits;
+  `mission-odds-welcomed`), and a Chromium tab that just installed it (`appinstalled`) says where to open it.
   Running installed (or on `appinstalled`) also notes it in `localStorage["mission-odds-installed"]`; Chromium tabs
   share that storage, so a Chrome/Edge tab says "Installed" too, until `beforeinstallprompt` fires (Chromium offers it
   only while the app isn't installed), which clears the note. Other browsers ignore the note (installed apps' storage
@@ -400,9 +405,11 @@ Otherwise, and with reduced motion, it fades.
   width/height 0.742) as nested eggs: blue outside, purple, orange inside. Dark icon on `#0f141b` with dark-theme
   rarity colours; light icon on `#f3f5f8` with light ones. Installed apps use the dark icon; the favicon follows
   the system theme.
-- **Intro.** One short paragraph (what it covers, from player-logged missions, adjusts to research, simulates
-  rewards, everything runs on your device and all it sends is an anonymous visit count and page-speed measurements, with
-  no cookies). `SHARE_DESC` in `build_pwa.py` (meta, link previews, manifest, structured data) should match it.
+- **Intro** (compacted Dec 2026, like the footer): one short sentence in `--fs-text` (what it covers, from
+  player-logged missions, set your research, simulate rewards), then the install badge ("Install the app", outlined in
+  accent like the footer's GitHub badge; hidden while the install card it opens is showing, and where the browser can't
+  install) or "Installed on this device". Sentence case, no small capitals up here. The privacy note lives in the footer.
+  `SHARE_DESC` in `build_pwa.py` (meta, link previews, manifest, structured data) should match the intro.
 - **Colours.** Rarity: common grey, rare blue, epic purple, legendary orange. Target green `--tgt` (= `--ok`)
   `#299b4f` / `#68c77f`: hue 150 at the rarity colours' average OKLCH lightness and chroma. Tier pills in the
   reward list are coloured by the row's rarity, not the tier.
@@ -440,7 +447,8 @@ Otherwise, and with reduced motion, it fades.
   target, and the ship last) until it fits; pills with an icon show only the icon, the rest a short label. Anything
   still too wide fades out at the right edge. `fitPills` runs on full renders, when a pill comes or goes, on a slider's
   `change`, and on the toolbar's resize (not per slider step: that would lay out the page each frame); a pill replaced
-  mid-drag keeps its `.s`. The full summary is in words in `#tb-summary` for screen readers. Open, it shows the dropdowns in two columns, so no value needs an ellipsis even at
+  mid-drag keeps its `.s`. The full summary is in words in `#tb-summary` for screen readers. The Items dropdown and pill show one well-known item per kind (`CAT_ICON`, owner, Dec 2026: Puzzle cube,
+  Soul stone, Solar titanium), like the ship and target beside them. Open, it shows the dropdowns in two columns, so no value needs an ellipsis even at
   320 px: Ship; Length and Stars; Target and the event toggle; Items and Rarity (`.tb-compact` copies, with row 2
   hidden; Items alone when Rarity is hidden); then one full-width row per slider. Stars there is a stepper
   (owner, Dec 2026): − value + as one button group (`.stepper`, ends disabled at 0★ and the top star), the value being
@@ -485,12 +493,13 @@ Otherwise, and with reduced motion, it fades.
   haul picture reads `.logo path`, so don't add another `.logo`) and the name on the left, and on the right a README-style
   badge, GitHub's mark then the version (`.gh-ver`), linking to the repo; a byline in small capitals ("By NichCodes",
   then the data date, `#data-date`, filled at runtime); the sources as labeled columns (`dl.credits`: Drop counts, Game
-  data, Icons and fonts; stacked where narrow); then "An unofficial, open-source fan project. Not affiliated with
-  Auxbrain." Link underlines in the footer and Nerd Stuff sit under the descenders (`text-underline-position: under`):
+  data, Icons and fonts, Privacy; stacked where narrow; Privacy, "Runs on your device. No cookies, just anonymous visit
+  and speed stats.", moved from the intro, owner, Dec 2026: a shield beside it looked bunched up on phones); then "An
+  unofficial, open-source fan project. Not affiliated with Auxbrain." Link underlines in the footer and Nerd Stuff sit under the descenders (`text-underline-position: under`):
   Safari drew them through the g's and p's of the addresses.
 - **Text style.** Oxford comma in user-facing lists. Words inside running text match it in case, size, and
   weight; only bold figures differ (`--fs-inline`). Text that sits with an icon (ship/item mentions, the
-  "target" word, install chips, "Installed to your device.") is marked by the icon alone, not uppercase or
+  "target" word, install chips, "Installed on this device") is marked by the icon alone, not uppercase or
   bold (both made it stick out of the sentence). Rarity words are colour only, and Nerd Stuff lead terms are
   the darker text colour, not bold. Launch-time notes show days to a tenth.
 - **Link previews and SEO.** Open Graph / Twitter tags with the 512 px app icon as a square `summary` card,

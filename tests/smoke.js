@@ -150,6 +150,13 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         && d3[0] === cap0 * 3 && d3[1] === d3[0] && d3[2] === '3' && /triple capacity/.test(d3[3]) && /triple capacity/.test(d3[4])
         && d1[0] === cap0 && d1[2] === '1' && !/capacity/.test(d1[3]), `capacity event toggle cycles off → 2× → 3× → off (${cap0}: ${JSON.stringify([d2, d3, d1])})`);
       check(await p.evaluate(() => warmIcons.length > 40 && warmIcons.every(im => im.complete && im.naturalWidth > 0)), 'dropdown icons preloaded');
+      // A dropdown list scrolled to its end keeps the wheel: the page under it doesn't scroll on
+      await p.evaluate(() => { scrollTo(0, 300); document.querySelector('#ship-dd .dd-btn').click(); });
+      await p.waitForTimeout(150);
+      const lb = await p.$eval('#ship-dd .dd-list', l => { l.scrollTop = l.scrollHeight; const r = l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, scrollY]; });
+      await p.mouse.move(lb[0], lb[1]); for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(60); }
+      const ly = await p.evaluate(() => scrollY); await p.keyboard.press('Escape');
+      check(ly === lb[2], `scrolling past the end of a dropdown list leaves the page where it was (${lb[2]} → ${ly})`);
       // Rolling numbers stay inside their (fixed-width) cells while a slider moves: BCR stones at 0★ used to spill over
       const spill = await p.evaluate(async () => {
         Object.assign(state, { ship: 'bcr', len: 2, star: 0, target: 'none', cat: 'stone', rar: 'all', odds: 1 }); render();
@@ -247,6 +254,26 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const got = await p.evaluate(() => [...['install', 'install-link', 'install-status'].map(id => document.getElementById(id).hidden), localStorage.getItem('mission-odds-installed')]);
     check(JSON.stringify(got) === JSON.stringify([...want, note]), `${name}: install link and panel state ${JSON.stringify(got)}`);
     await ctx.close();
+  }
+  // Installing is said once: the installed app's first launch, once it's ready offline (not on the next), and in a
+  // Chromium tab that just installed it; the header shows an Installed badge
+  {
+    const ctx = await b.newContext(devices['iPhone 13']);
+    await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+    const p = await ctx.newPage(); const notes = [];
+    const noteText = () => p.waitForFunction(() => { const n = document.getElementById('update-note'); return !n.hidden && n.textContent; }, null, { timeout: 15000 }).then(h => h.jsonValue(), () => null);
+    await p.goto(srv.url); notes.push(await noteText());
+    notes.push(await p.evaluate(() => getComputedStyle(document.getElementById('install-status')).display !== 'none'));
+    await p.reload(); await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0); await p.waitForTimeout(1500);
+    notes.push(await p.evaluate(() => document.getElementById('update-note').hidden));
+    await ctx.close();
+    const c2 = await b.newContext(); const p2 = await c2.newPage(); await p2.goto(srv.url);
+    await p2.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0);
+    await p2.evaluate(() => dispatchEvent(new Event('appinstalled')));
+    notes.push(await p2.evaluate(() => { const n = document.getElementById('update-note'); return !n.hidden && n.textContent; }));
+    await c2.close();
+    check(JSON.stringify(notes) === JSON.stringify(['Installed. Ready to work offline.', true, true, 'Installed. Open Ship Odditor from your apps.']),
+      `installing is said once: on the app's first launch and in the tab that installed it ${JSON.stringify(notes)}`);
   }
   // Links (short codes, see linkCode): a link opens its view and is cleared from the address once saved, a shorter code
   // (a shortcut's) opened in the running page sets only its fields, #sim goes to the simulator, unknown values change
