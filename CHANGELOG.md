@@ -10,6 +10,9 @@ All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are
 - Fixed on phones: changing the ship, mission length, stars, target, or filters no longer makes the tables flash or
   moves you on the page, including when you scroll back up afterward. Rows that stay keep their icons and slide to
   their new places.
+- On phones, the settings drawer now lies over the page instead of pushing it down: the page behind it dims and stays
+  where it was, and a tap on it, the new Done button, or Escape closes the drawer.
+- Fixed on iPhone (iOS 26): a hazy blur over the toolbar at the top of the screen.
 
 ## 1.5.1 (2026-12-08)
 

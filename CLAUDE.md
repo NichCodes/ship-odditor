@@ -368,6 +368,11 @@ Otherwise, and with reduced motion, it fades.
   share that storage, so a Chrome/Edge tab says "Installed" too, until `beforeinstallprompt` fires (Chromium offers it
   only while the app isn't installed), which clears the note. Other browsers ignore the note (installed apps' storage
   is separate, or uninstalling goes unnoticed). Browser menu names were written from memory (Nov 2026); check them on real devices.
+- **iOS 26's haze at the top** (owner's iPhone, Dec 2026): Safari blurs and fades the top of the screen unless a fixed,
+  full-width box with a plain background spans the top edge. The sticky toolbar stops short of the sides, and
+  `body::before` is 0 tall in a Safari tab, so `.edge-strip` is that box (as in Acta Imperii): `var(--bg)` clipped to
+  text it doesn't have, so it paints nothing. Safari doesn't always look again after a layer covered the screen (a view
+  transition, the drawer's backdrop); `edgeRetint()` takes the strip out for two frames to make it.
 - Theme: Auto / Light / Dark cycle with Lucide icons and a 2.5 s flash label. Colours are tokens with the
   `prefers-color-scheme` + `[data-theme]` pattern; every colour is defined on `:root` and in both dark blocks.
 - `.dots`: a row of values with "·" between those that share a line: each item has a `--dot` (1.3em) gap on its
@@ -443,7 +448,11 @@ Otherwise, and with reduced motion, it fades.
   query on `#stars-dd-group`) the − and + go and it's a plain dropdown. The wide toolbar keeps its 0★-N★ buttons. Short landscape screens put three to
   a row (Ship, Length, Stars / Target, Items, Rarity / sliders). The Stars copy sits after Length in the markup for
   this (hidden in the wide toolbar, so its place there doesn't matter). Open, the panel is a
-  drawer hanging from the button: one card, the button's bottom edge dashed, sliding in (not with reduced motion).
+  drawer hanging from the button: one card, the button's bottom edge dashed, sliding in (not with reduced motion). It
+  lies over the page (owner, Dec 2026: it used to push the page down, so you lost your place): the page under it stays
+  put and dims (`#tb-scrim`, `--scrim`), and a tap on the dimmed page, Done (`#tb-done`, at the drawer's foot), Escape,
+  or the button closes it, sliding back up (`.closing`, 160 ms). Too tall for the screen, it scrolls, except while one
+  of its lists is open (it would clip the list).
 - **Mission card.** Capacity, Time, and Quality labels have dotted underlines and explainer tooltips. Captions
   under the card use "·" separators.
 - **Tier summaries.** Kept short (owner, Nov 2026): "All in one launch: 0.02%" · "At 50% odds: all in 412 launches

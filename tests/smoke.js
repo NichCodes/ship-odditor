@@ -56,6 +56,22 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       }));
       check(JSON.stringify(st) === '[0,true,2,true,"none"]', `${name}: the Stars stepper steps, stops at the ends, and is a plain dropdown when narrow ${JSON.stringify(st)}`);
       await p.evaluate(() => { Object.assign(state, { cat: 'art', rar: 'all' }); render(); document.getElementById('tb-toggle').click(); });
+      await p.waitForTimeout(1300);  // let "keep your place" finish
+      // The open drawer lies over the page on a dimmed backdrop: the page doesn't move, and a tap on the backdrop, Escape,
+      // or Done closes it (Escape and Done hand the focus back to the button)
+      const dr = [];
+      const shut = () => p.waitForFunction(() => !document.getElementById('controls').classList.contains('open'), null, { timeout: 2000 }).then(() => true, () => false);
+      const where = () => p.evaluate(() => [document.getElementById('tiers').getBoundingClientRect().top, document.getElementById('controls').offsetHeight]);
+      const was = await where();
+      await p.click('#tb-toggle'); await p.waitForTimeout(250);
+      dr.push(await p.evaluate(() => { const m = document.getElementById('tb-mission').getBoundingClientRect(), t = document.getElementById('tb-toggle').getBoundingClientRect();
+        return getComputedStyle(document.getElementById('tb-scrim')).display === 'block' && Math.abs(m.top - t.bottom) < 1 && document.getElementById('tb-toggle').getAttribute('aria-expanded') === 'true'; }));
+      const now = await where(); dr.push(JSON.stringify(now) === JSON.stringify(was) || JSON.stringify([was, now]));
+      const vp = p.viewportSize(); await p.mouse.click(vp.width / 2, vp.height - 8); dr.push(await shut());
+      await p.click('#tb-toggle'); await p.focus('#zerog'); await p.keyboard.press('Escape'); dr.push(await shut());
+      await p.click('#tb-toggle'); await p.click('#tb-done'); dr.push(await shut());
+      dr.push(await p.evaluate(() => document.activeElement?.id === 'tb-toggle' && document.getElementById('tb-toggle').getAttribute('aria-expanded') === 'false'));
+      check(dr.every(x => x === true), `${name}: the settings drawer lies over the page, and the backdrop, Escape, and Done close it ${JSON.stringify(dr)}`);
     }
     // Column labels pin under the toolbar while a table scrolls by: at rest the copy sits exactly over the real label
     // row (below the "Any rarity" band); scrolled, it stays just under the toolbar while the real row goes under it
@@ -329,10 +345,11 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     await p.goto(srv.url + '#a28');  // Atreggies Henliner, extended, 8★
     await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0, null, { timeout: 15000 });
-    const armed = await p.evaluate(() => ['#tb-toggle', '#ship-dd .dd-btn', '#star-up', '#dcap', '#reroll', '#theme'].map(s => !!document.querySelector(`${s} > .hsw input[switch]`)));
+    const armed = await p.evaluate(() => ['#tb-toggle', '#tb-done', '#ship-dd .dd-btn', '#star-up', '#dcap', '#reroll', '#theme'].map(s => !!document.querySelector(`${s} > .hsw input[switch]`)));
     await p.click('#tb-toggle'); await p.click('#len-dd .dd-btn'); await p.click('#len-dd li:has-text("Short")');
     await p.click('#star-dn');
     const r = await p.evaluate(() => [state.len, state.star, document.querySelector('#tb-toggle .hsw input').checked, document.querySelector('#star-dn .hsw input').checked]);
+    await p.click('#tb-done'); await p.waitForFunction(() => !document.getElementById('controls').classList.contains('open'));
     await p.evaluate(() => document.getElementById('reroll').scrollIntoView({ block: 'center' }));
     const before = await p.evaluate(() => launches); await p.click('#reroll'); const once = (await p.evaluate(() => launches)) - before;
     check(armed.every(Boolean) && JSON.stringify(r) === '[0,7,true,true]' && once === 1 && !errs.length,

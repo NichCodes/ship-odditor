@@ -23,7 +23,7 @@
   --common:#6b7684; --rare:#2f7fd6; --epic:#8a4fd1; --legend:#c98612; --tgt:#299b4f; --ok:#299b4f;
   --common-soft:#eef0f3; --rare-soft:#e4eefb; --epic-soft:#f0e8fa; --legend-soft:#fbf1dc;
   --heat0:#eef1f5; --warn:#a15c00; --warn-soft:#fff3df; --bad:#b42318; --bad-soft:#fdecea;
-  --sb-thumb:#b9c3cf; --sb-track:#e9edf2; --tb-edge:#b9c3cf; --tb-shadow:rgba(23,32,43,.16);
+  --sb-thumb:#b9c3cf; --sb-track:#e9edf2; --tb-edge:#b9c3cf; --tb-shadow:rgba(23,32,43,.16); --scrim:rgba(15,20,27,.3);
   --font-display:"Chakra Petch", "Odditor Symbols", "Segoe UI", system-ui, sans-serif;
   --font-body:"Atkinson Hyperlegible", "Odditor Symbols", "Segoe UI", system-ui, sans-serif;
   /* Type scale: every font size on the page is one of these (body text is 15px) */
@@ -42,14 +42,14 @@
   --common:#a9b4c2; --rare:#6aaef5; --epic:#b98af0; --legend:#f0b54a; --tgt:#68c77f; --ok:#68c77f;
   --common-soft:#1d2530; --rare-soft:#16273d; --epic-soft:#241c36; --legend-soft:#2e2414;
   --heat0:#1c2531; --warn:#f0b54a; --warn-soft:#2e2414; --bad:#f87171; --bad-soft:#3a1c1c;
-  --sb-thumb:#3a4657; --sb-track:#121821; --tb-edge:#3a4657; --tb-shadow:rgba(0,0,0,.55); color-scheme:dark } }
+  --sb-thumb:#3a4657; --sb-track:#121821; --tb-edge:#3a4657; --tb-shadow:rgba(0,0,0,.55); --scrim:rgba(0,0,0,.5); color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#0f141b; --surface:#161d27; --fg:#e6ebf2; --muted:#93a0b1; --line:#2a3443;
   --accent:#6ea3ff; --space:#0a1020; --space-fg:#e8eef8;
   --common:#a9b4c2; --rare:#6aaef5; --epic:#b98af0; --legend:#f0b54a; --tgt:#68c77f; --ok:#68c77f;
   --common-soft:#1d2530; --rare-soft:#16273d; --epic-soft:#241c36; --legend-soft:#2e2414;
   --heat0:#1c2531; --warn:#f0b54a; --warn-soft:#2e2414; --bad:#f87171; --bad-soft:#3a1c1c;
-  --sb-thumb:#3a4657; --sb-track:#121821; --tb-edge:#3a4657; --tb-shadow:rgba(0,0,0,.55); color-scheme:dark }
+  --sb-thumb:#3a4657; --sb-track:#121821; --tb-edge:#3a4657; --tb-shadow:rgba(0,0,0,.55); --scrim:rgba(0,0,0,.5); color-scheme:dark }
 :root[data-theme="light"]{color-scheme:light}
 
 /* Scrollbars follow the page theme, including the manual toggle */
@@ -149,6 +149,13 @@ html:not(.ready) .stick-span{visibility:hidden;min-height:100vh}
    layer above the tables scrolling under it rather than part of them */
 .controls.stuck{border-bottom-color:var(--tb-edge);box-shadow:0 8px 14px -8px var(--tb-shadow)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
+/* iOS 26 Safari blurs and fades the top of the screen (a haze over the toolbar) unless a fixed, full-width box with a
+   plain background colour spans the top edge; the sticky toolbar doesn't count (it stops short of the sides), and
+   body::before is 0 tall in a Safari tab. This is that box: its colour is clipped to its text, and it has none, so it
+   paints nothing and takes no taps (found in Acta Imperii, Dec 2026). Safari doesn't always look again after a layer
+   covered the screen (a view transition, the drawer's backdrop), so edgeRetint() takes it out for two frames. */
+.edge-strip{position:fixed;top:0;left:0;right:0;z-index:31;height:max(env(safe-area-inset-top, 0px), 11px);background:var(--bg);
+  -webkit-background-clip:text;background-clip:text;pointer-events:none}
 .tb-row{display:flex;flex-wrap:wrap;gap:10px 8px;align-items:center}
 .tb-mission{padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -213,7 +220,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tb-pills.short{gap:3px} .short .tb-pill{padding:0 6px}
 .tb-pill.s .pl-l{display:none} .tb-pill.s .pl-s{display:inline}
 .short .tb-pill.s.ico{padding:0 5px}  /* icon only */
-.controls.open .tb-toggle > svg{transform:rotate(180deg)}
+.controls.open:not(.closing) .tb-toggle > svg{transform:rotate(180deg)}
+.tb-done,.tb-scrim{display:none}  /* the compact toolbar's drawer only */
 /* Touch devices: bigger targets, no tap flash, no double-tap zoom delay */
 button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media (pointer:coarse){
@@ -233,11 +241,26 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
   .controls{padding-block:8px;gap:8px}
   .controls:not(.open) .tb-mission{display:none}
   .tb-table{display:none}
-  /* Open, the settings hang from the summary button as one card: a drawer, divided from its handle by a dashed line */
+  /* Open, the settings hang from the summary button as one card: a drawer, divided from its handle by a dashed line. It
+     lies over the page (which stays where it is) on a dimmed backdrop; a tap on the backdrop, Done, Escape, or the
+     button closes it. Where the screen is too short for all of it, it scrolls; not while a list is open, which would be
+     clipped. */
   .controls.open{gap:0}
   .controls.open .tb-toggle{border-radius:8px 8px 0 0;border-bottom:1px dashed var(--line)}
-  .controls.open .tb-mission{background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:10px 10px 12px;
-    box-shadow:0 12px 24px -14px rgba(0,0,0,.4);animation:drawer-in .18s ease-out}
+  .controls.open .tb-mission{position:absolute;top:calc(100% - 8px);left:0;right:0;z-index:1;
+    background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:10px 10px 12px;
+    box-shadow:0 18px 32px -12px rgba(0,0,0,.45);animation:drawer-in .18s ease-out;
+    max-height:calc(100vh - env(safe-area-inset-top, 0px) - var(--pin-top, 0px) - 8px);max-height:calc(100dvh - env(safe-area-inset-top, 0px) - var(--pin-top, 0px) - 8px);
+    overflow-y:auto;overscroll-behavior:contain}
+  .controls.open .tb-mission:has(.dd-list:not([hidden])){overflow:visible}
+  .controls.closing .tb-mission{animation:drawer-out .16s ease-in forwards}
+  .controls.open + .tb-scrim{display:block;position:fixed;inset:0;z-index:7;background:var(--scrim);animation:scrim-in .18s ease-out;
+    -webkit-tap-highlight-color:transparent}
+  .controls.closing + .tb-scrim{animation:scrim-out .16s ease-in forwards;pointer-events:none}
+  .tb-done{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;font:inherit;font-size:var(--fs-text);font-weight:700;
+    color:var(--fg);background:color-mix(in srgb, var(--fg) 6%, transparent);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+  .tb-done svg{width:16px;height:16px}
+  #tb-mission > .tb-done{grid-column:1 / -1;margin-top:4px}
   /* Two columns, so every value fits without an ellipsis even at 320px: Ship; Length and Stars; Target and the
      event toggle; Items and Rarity (Items alone when there's no rarity to pick); then one row per slider */
   .tb-mission{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding-bottom:0;border-bottom:0}
@@ -267,7 +290,7 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
   #len-group,.tb-mission > *,.tb-mission > .tb-compact{grid-column:span 2}
   .tb-mission:has(#rar-dd-group[hidden]) > #cats-dd-group{grid-column:span 4}
 }
-.theme-btn:focus-visible,.linkbtn:focus-visible,.tb-toggle:focus-visible,.dcap-btn:focus-visible,input[type=range]:focus-visible,.dd-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-btn:focus-visible,.linkbtn:focus-visible,.tb-toggle:focus-visible,.tb-done:focus-visible,.dcap-btn:focus-visible,input[type=range]:focus-visible,.dd-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* Stars stepper (compact toolbar): − value +, one button group like .seg. The value is the Stars dropdown, so a tap on
    it still jumps to any level; its list spans the whole group. Under 120px the − and + go and it's a plain dropdown. */
@@ -305,7 +328,7 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
 .hsw{position:absolute;inset:0;z-index:1;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:inherit}
 .hsw input{display:none}
 button:disabled .hsw{display:none}  /* a disabled control neither ticks nor acts */
-.dd-btn,.seg button,.dcap-btn,.tb-toggle,.theme-btn,.dd-list li,.stepper .step,#reroll{position:relative}  /* (the hidden switch's box) */
+.dd-btn,.seg button,.dcap-btn,.tb-toggle,.tb-done,.theme-btn,.dd-list li,.stepper .step,#reroll{position:relative}  /* (the hidden switch's box) */
 
 /* Custom dropdown (so ship options can show their icons) */
 .dd{position:relative}
@@ -606,11 +629,13 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 /* Pause the shine when nobody can see it, and while a slider is being dragged */
 .still .ray,.still .core,.dragging .reward .ray,.dragging .reward .core{animation-play-state:paused}
 @keyframes drawer-in{from{opacity:0;transform:translateY(-6px)}}
+@keyframes drawer-out{to{opacity:0;transform:translateY(-6px)}}
+@keyframes scrim-in{from{opacity:0}} @keyframes scrim-out{to{opacity:0}}
 @keyframes afx-pulse{0%,100%{opacity:.45}50%{opacity:1}}
 
 /* Phones: smaller display headings only; text sizes stay the same at every width */
 @media (max-width:520px){:root{--fs-h1:1.5rem;--fs-hero:1.25rem}.logo{width:3rem;height:3rem}.subtitle{font-size:var(--fs-text)}.hero img{width:72px;height:72px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.tb-mission{animation:none!important}.rw .ray,.rw .core{animation:none}.rw .core{opacity:.8}.rw .ra{opacity:.7}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.tb-mission,.tb-scrim{animation:none!important}.rw .ray,.rw .core{animation:none}.rw .core{opacity:.8}.rw .ra{opacity:.7}}
 </style>
 
 <script>
@@ -618,6 +643,7 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 // (the theme button and the rest are in the main script)
 try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
 </script>
+<div class="edge-strip" aria-hidden="true"></div>
 <div class="wrap">
   <header>
     <div class="topline">
@@ -827,6 +853,7 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
         <input type="range" id="odds" min="1" max="99" step="1" value="50">
         <output id="odds-out" for="odds"></output>
       </div>
+      <button type="button" class="tb-done" id="tb-done">Done<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
     </div>
     <div class="tb-row tb-table" role="group" aria-label="Table options">
       <div class="group"><span class="label" id="stars-label">Stars</span><div class="seg" id="stars" role="group" aria-labelledby="stars-label"></div></div>
@@ -844,6 +871,7 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
       </div></div>
     </div>
   </div>
+  <div class="tb-scrim" id="tb-scrim" aria-hidden="true"></div>
 
   <div id="sample-warn" class="warn" role="status" hidden></div>
   <main id="tiers" aria-label="Drop odds by tier" style="display:grid;gap:18px"><div class="empty">Loading drop data…</div></main>
@@ -1630,7 +1658,7 @@ function wire(){
     tgtDD.close(); state.target = "none"; render();
     if (had) $("tgt-dd").querySelector(".dd-btn").focus();
   });
-  for (const el of document.querySelectorAll("#cats button, #rar button, #sort button, #dcap, #tb-toggle, #theme, #tgt-clear, .stepper .step")) arm(el);
+  for (const el of document.querySelectorAll("#cats button, #rar button, #sort button, #dcap, #tb-toggle, #tb-done, #theme, #tgt-clear, .stepper .step")) arm(el);
   $("rar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.rar = b.dataset.r === "all" ? "all" : +b.dataset.r; render(); } });
   $("cats").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.cat = b.dataset.cat; render(); } });
   $("sort").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.sort = b.dataset.sort; save(); renderReward(); } });
@@ -1684,10 +1712,25 @@ function wire(){
   addEventListener("resize", () => { barOffset(); paintBar(); }, { passive: true });
   document.fonts.ready.then(() => { measureBand(); fitPills(); });
   new ResizeObserver(fitPills).observe($("tb-toggle"));
-  $("tb-toggle").addEventListener("click", () => {
-    const open = $("controls").classList.toggle("open");
-    $("tb-toggle").setAttribute("aria-expanded", String(open));
-  });
+  // The compact toolbar's drawer: the button opens and closes it; Done, a tap on the dimmed page, or Escape close it
+  const tog = $("tb-toggle"); let shutT = 0;
+  const drawer = open => {
+    clearTimeout(shutT);
+    tog.setAttribute("aria-expanded", String(open));
+    if (open) { bar.classList.remove("closing"); bar.classList.add("open"); return; }
+    if (!bar.classList.contains("open") || bar.classList.contains("closing")) return;
+    if (bar.contains(document.activeElement) && document.activeElement !== tog) tog.focus({ preventScroll: true });
+    const shut = () => { bar.classList.remove("open", "closing"); edgeRetint(); };
+    if (reduceMotion.matches || !tog.offsetWidth) { shut(); return; }
+    bar.classList.add("closing");
+    shutT = setTimeout(shut, 160);
+  };
+  const isOpen = () => bar.classList.contains("open") && !bar.classList.contains("closing");
+  tog.addEventListener("click", () => drawer(!isOpen()));
+  $("tb-done").addEventListener("click", () => drawer(false));
+  $("tb-scrim").addEventListener("click", () => drawer(false));
+  // (an open list takes Escape first and stops it)
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen() && tog.offsetWidth) drawer(false); });
   wireTooltip();
 }
 
@@ -2312,6 +2355,16 @@ function buzz(){
   if (reward && navigator.vibrate && reward.some(([, r]) => r === 3)) navigator.vibrate(90);
 }
 
+// iOS 26 Safari tints the top of the screen from the fixed box at its edge (.edge-strip), but doesn't always look again
+// after a layer covered the whole screen (a view transition, the drawer's backdrop): the top could stay hazy until the
+// phone turned. The strip out for two frames and back makes it look again.
+function edgeRetint(){
+  const s = document.querySelector(".edge-strip");
+  if (!s) return;
+  s.style.display = "none";
+  requestAnimationFrame(() => requestAnimationFrame(() => { s.style.display = ""; }));
+}
+
 /* Switching ships: when the mission card is on screen and the browser has view transitions, the old ship flies off
    as the new one arrives (CSS: ::view-transition-*(ship)). The new view is captured once the ship's picture (and,
    for a target, the ship's targeted data) has loaded. */
@@ -2320,7 +2373,7 @@ function shipTransition(change){
   if (!document.startViewTransition || reduceMotion.matches || r.bottom < 0 || r.top > innerHeight) { change(); return; }
   img.style.viewTransitionName = "ship";
   const vt = document.startViewTransition(async () => { await change(); if (img.decode) await img.decode().catch(() => {}); });
-  vt.finished.finally(() => { img.style.viewTransitionName = ""; });
+  vt.finished.finally(() => { img.style.viewTransitionName = ""; edgeRetint(); });
 }
 
 /* Mission reward simulator: draw `capacity` items from the selected level's item × rarity shares */
@@ -2645,6 +2698,7 @@ async function shareHaul(){
       const b = $("theme").getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
       const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       const vt = document.startViewTransition(apply);
+      vt.finished.finally(edgeRetint);
       vt.ready.then(() => {
         if (getComputedStyle(root).colorScheme === was) return;
         root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
