@@ -353,6 +353,11 @@ Otherwise, and with reduced motion, it fades.
   Optional non-option note at the bottom (used for hidden fragments). Keys and hover move the highlight in place
   (`setActive`); the list is built only when it opens. Icons are preloaded in idle time
   (`preloadIcons`).
+- Item tooltips (`tipHtml`, owner, Dec 2026) have one shape for every kind: icon, name (the rarity first when it's
+  about one), "Tier N kind · quality Q" (stones add "works when set in an artifact"; the effect is in the table, not
+  repeated here), a table of rarity, effect, slots (artifacts), and chance (fragments and ingredients get one row saying
+  what they're for), and one line: "Chance of at least one per 8★ extended launch", plus the target. The marked row is
+  the tile's or list row's rarity, or the table's in a single-rarity view.
 - `wireTooltip`: one tooltip for `[data-id]` (items), `[data-tip]` (text: column headers, research labels,
   mission card labels, target badge, Target label) and `[data-tipk]` (computed: the odds column). Wired on the
   tables, simulator, toolbar, and mission card. Hover only for real mice; tap toggles on touch. A scroll closes it,
@@ -447,8 +452,8 @@ Otherwise, and with reduced motion, it fades.
   target, and the ship last) until it fits; pills with an icon show only the icon, the rest a short label. Anything
   still too wide fades out at the right edge. `fitPills` runs on full renders, when a pill comes or goes, on a slider's
   `change`, and on the toolbar's resize (not per slider step: that would lay out the page each frame); a pill replaced
-  mid-drag keeps its `.s`. The full summary is in words in `#tb-summary` for screen readers. The Items dropdown and pill show one well-known item per kind (`CAT_ICON`, owner, Dec 2026: Puzzle cube,
-  Soul stone, Solar titanium), like the ship and target beside them. Open, it shows the dropdowns in two columns, so no value needs an ellipsis even at
+  mid-drag keeps its `.s`. The full summary is in words in `#tb-summary` for screen readers. The Items dropdown and pill show one well-known item per kind (`CAT_ICON`, owner, Dec 2026: Puzzle cube (tier 2,
+  so it never matches a tier 4 cube picked as the target), Eggsquisite tachyon stone, Solar titanium bar), like the ship and target beside them. Open, it shows the dropdowns in two columns, so no value needs an ellipsis even at
   320 px: Ship; Length and Stars; Target and the event toggle; Items and Rarity (`.tb-compact` copies, with row 2
   hidden; Items alone when Rarity is hidden); then one full-width row per slider. Stars there is a stepper
   (owner, Dec 2026): − value + as one button group (`.stepper`, ends disabled at 0★ and the top star), the value being
@@ -461,8 +466,17 @@ Otherwise, and with reduced motion, it fades.
   put and dims (`#tb-scrim`, `--scrim`), and a tap on the dimmed page, Done (`#tb-done`, at the drawer's foot), Escape,
   or the button closes it, sliding back up (`.closing`, 160 ms). Too tall for the screen, it scrolls, except while one
   of its lists is open (it would clip the list).
-- **Mission card.** Capacity, Time, and Quality labels have dotted underlines and explainer tooltips. Captions
-  under the card use "·" separators.
+- **Mission card.** Capacity, Time, and Quality labels have dotted underlines and explainer tooltips.
+- **Lengths compared** (`renderLens`, `#lens`, owner, Dec 2026; replaced two caption lines that counted toward the
+  chosen star from below it): a grid under the mission card with a column per length (its dot, mission time at your FTL,
+  and, while a star is left, "1.4× points"), the chosen length's column tinted in its colour; a heading picks its length.
+  Rows: the minimum time to the next star and to the top star, with the launches (a launch counts toward the star as it
+  takes off, owner: so the last needed launch goes up after ceil(launches / 3) − 1 mission times), then how often a
+  legendary, an epic, and the target's family come back ("every 5.0 days", at your research, from each length's own
+  data; with a target, the other lengths' targeted files load when first needed). Each row's best value is bold with a
+  green check (owner's choice over a coloured value or a highlighted cell) whose tooltip says why; "Never logged" and
+  "No data" get an info icon explaining them. Under 520px of its own width (a container query) each row's label sits
+  above its values; under 340px it tightens.
 - **Tier summaries.** Kept short (owner, Nov 2026): "All in one launch: 0.02%" · "At 50% odds: all in 412 launches
   (130.0 days), ⌖ target in 12 (4.0 days)", the odds said once. Where the target can't drop, its own item follows:
   "⌖ Target never drops here" / "doesn't drop as rare at 3★". The word "launches" rides in the count's note
@@ -495,8 +509,9 @@ Otherwise, and with reduced motion, it fades.
   then the data date, `#data-date`, filled at runtime); the sources as labeled columns (`dl.credits`: Drop counts, Game
   data, Icons and fonts, Privacy; stacked where narrow; Privacy, "Runs on your device. No cookies, just anonymous visit
   and speed stats.", moved from the intro, owner, Dec 2026: a shield beside it looked bunched up on phones); then "An
-  unofficial, open-source fan project. Not affiliated with Auxbrain." Link underlines in the footer and Nerd Stuff sit under the descenders (`text-underline-position: under`):
-  Safari drew them through the g's and p's of the addresses.
+  unofficial, open-source fan project. Not affiliated with Auxbrain." Link underlines in the footer and Nerd Stuff are a
+  1 px background line (`box-decoration-break: clone`, one per line of a wrapped link): under the descenders (Safari drew
+  text underlines through the g's and p's) and inset by the side bearings (iOS Safari ran them past the letters).
 - **Text style.** Oxford comma in user-facing lists. Words inside running text match it in case, size, and
   weight; only bold figures differ (`--fs-inline`). Text that sits with an icon (ship/item mentions, the
   "target" word, install chips, "Installed on this device") is marked by the icon alone, not uppercase or
@@ -531,8 +546,11 @@ Otherwise, and with reduced motion, it fades.
   instead of a second download), and every file must match its hash, so a download that catches a deploy half-way
   fails. A failed install leaves the current version in charge. Each update check costs a ~400-byte 304 for `sw.js`
   (Chrome revalidates with `If-None-Match`; checked Nov 2026). The page registers it with `updateViaCache: "none"` once the tables are drawn and the page has loaded (a first install
-  downloads the whole app, which shouldn't compete with the first render), and checks for updates when it returns to the
-  foreground and hourly. When a new version takes over (`controllerchange`, not the first install), the page
+  downloads the whole app, which shouldn't compete with the first render). It checks for updates at every launch, on
+  every return to the screen (`visibilitychange`, `pageshow`, `focus`; a burst checks once), when the network comes back,
+  and hourly. A check that fails, or a new version whose download fails, is tried again after 5 s, doubling up to 5 min:
+  an iPhone app is resumed, not restarted, its timers sleep in the background, and the network is often still waking
+  when it comes back, so with one check per return the app could keep an old version until force-quit (owner, Dec 2026). When a new version takes over (`controllerchange`, not the first install), the page
   reloads into it by itself (`reloadNow`): at once if hidden, otherwise at the first quiet moment (`QUIET_MS`, 2 s
   with no taps, keys, wheel, or scrolling, no dropdown open, no slider held, no tooltip up). It saves where you
   were (`pickAnchor`, else `scrollY`), with its version and data date, in `sessionStorage["mission-odds-updated"]`; after
@@ -575,7 +593,8 @@ Otherwise, and with reduced motion, it fades.
   saved settings are repaired; install panel per browser (shown, dismissed, reopened, hidden where impossible,
   "Installed" when standalone, and in a Chrome tab until it's uninstalled); PWA installable, service worker in control, offline load incl. targeted data;
   updates (a new deploy downloads only the changed files, reloads by itself at a quiet moment keeping your place
-  and saying what changed, the note staying at least 3 s, and works offline; a target picked after a takeover reloads into the new version); links (open their
+  and saying what changed, the note staying at least 3 s, and works offline; a target picked after a takeover reloads into the new version; coming back checks, and a failed
+  check or download is retried); links (open their
   view with research and all and leave the address clean, a shorter code keeps the rest, `#sim`, unknown values
   ignored, a copied link opens the same view in a fresh browser); sharing (desktop copies the link and saves a 1080 px
   haul PNG; phones use the share sheet, stubbed); visit counts and page speed (served as https://nich.codes/odditor/ by

@@ -92,7 +92,10 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       return { rest, pinned: [copy.getBoundingClientRect().top, real.getBoundingClientRect().top, bar()], over, atTop, stuck: document.getElementById('controls').classList.contains('stuck') };
     });
     check(pin.over <= 0.5, `${name}: tier tables stay inside the page margins (${pin.over.toFixed(1)} px over)`);
-    check(Math.abs(pin.rest[0] - pin.rest[1]) < 1 && Math.abs(pin.pinned[0] - pin.pinned[2]) < 1.5 && pin.pinned[1] < pin.pinned[2],
+    // Pinned, no gap under the toolbar (a fractional toolbar height once left a half-pixel strip of the page showing);
+    // at most a pixel tucked under its edge
+    const pinGap = pin.pinned[0] - pin.pinned[2];
+    check(Math.abs(pin.rest[0] - pin.rest[1]) < 1 && pinGap <= 0.01 && pinGap > -1.01 && pin.pinned[1] < pin.pinned[2],
       `${name}: column labels line up at rest and pin under the toolbar ${JSON.stringify(pin)}`);
     check(!pin.atTop && pin.stuck, `${name}: toolbar is marked stuck (edge and shadow) only once it sticks`);
     // Simulator: groups run artifacts, stones, ingredients, then stone fragments (only tier 1 stones), the same in the
@@ -108,6 +111,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       const head = document.querySelector('#reward-grid .rg-head'), lhead = document.querySelector('#reward-list .rl-head');
       scrollBy(0, head.parentElement.getBoundingClientRect().top - bar() + 100); await frames();
       const gh = head.getBoundingClientRect().top - bar();
+      // The simulator skips laying out its contents while off screen (content-visibility); until it's laid out again it
+      // has a stand-in height, and a scroll measured against that lands in the wrong place
+      for (let i = 0; i < 30 && !lhead.checkVisibility({ contentVisibilityAuto: true }); i++) await frames();
       scrollBy(0, lhead.parentElement.getBoundingClientRect().top - bar() + 40); await frames();
       const lh = lhead.getBoundingClientRect().top - bar();
       return { g, l, hasFrag: reward.some(([id]) => isFrag(id)), fragOk, strays, gh, lh };
@@ -115,7 +121,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const order = ['art', 'stone', 'ing', 'frag'].filter(c => sim.g.includes(c));
     check(JSON.stringify(sim.g) === JSON.stringify(order) && JSON.stringify(sim.l) === JSON.stringify(sim.g) && sim.g.includes('frag') === sim.hasFrag && sim.fragOk && !sim.strays,
       `${name}: simulator groups stone fragments last, in the tiles and the list ${JSON.stringify(sim)}`);
-    check(Math.abs(sim.gh) < 1.5 && Math.abs(sim.lh) < 1.5, `${name}: simulator group headers stick under the toolbar (${sim.gh.toFixed(1)}, ${sim.lh.toFixed(1)})`);
+    check([sim.gh, sim.lh].every(g => g <= 0.01 && g > -1.01), `${name}: simulator group headers stick under the toolbar (${sim.gh.toFixed(1)}, ${sim.lh.toFixed(1)})`);
     if (name === 'desktop') {
       // Self-hosted fonts load (no third-party requests), and the mission card labels explain themselves
       check(await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('700 16px "Chakra Petch"') && document.fonts.check('400 15px "Atkinson Hyperlegible"'); }), 'self-hosted fonts load');
@@ -255,6 +261,25 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(JSON.stringify(got) === JSON.stringify([...want, note]), `${name}: install link and panel state ${JSON.stringify(got)}`);
     await ctx.close();
   }
+  // The lengths compared under the mission card: the minimum time to the next star by length (a launch counts as it
+  // takes off: Atreggies Henliner at 7★ with FTL 60 needs 500 points, 133 / 143 / 147 days), the best of the row checked,
+  // and a heading picks its length
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage();
+    await p.goto(srv.url); await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0);
+    const got = await p.evaluate(async () => {
+      Object.assign(state, { ship: 'atreggies', len: 2, star: 7, target: 'none', zerog: 10, ftl: 60, dcap: 1 }); render();
+      await new Promise(r => setTimeout(r, 1500));  // past the numbers' roll
+      const cells = [...document.querySelectorAll('#lens .lens-v')].slice(0, 3);
+      const out = { days: cells.map(c => c.querySelector('b').textContent), best: cells.map(c => c.classList.contains('best') && !!c.querySelector('.lens-ok[data-tip]')) };
+      document.querySelector('#lens .lens-h[data-len="0"]').click(); await new Promise(r => setTimeout(r, 300));
+      out.picked = [state.len, document.querySelector('#lens .lens-h[data-len="0"]').getAttribute('aria-pressed'), !!document.querySelector('#lens .lens-hl.c0')];
+      return out;
+    });
+    await ctx.close();
+    check(JSON.stringify(got) === JSON.stringify({ days: ['133 days', '143 days', '147 days'], best: [true, false, false], picked: [0, 'true', true] }),
+      `the lengths compared: next star by length, the best checked, a heading picks its length ${JSON.stringify(got)}`);
+  }
   // Installing is said once: the installed app's first launch, once it's ready offline (not on the next), and in a
   // Chromium tab that just installed it; the header shows an Installed badge
   {
@@ -372,14 +397,17 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     });
     await p.goto(srv.url + '#a28');  // Atreggies Henliner, extended, 8★
     await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0, null, { timeout: 15000 });
-    const armed = await p.evaluate(() => ['#tb-toggle', '#tb-done', '#ship-dd .dd-btn', '#star-up', '#dcap', '#reroll', '#theme'].map(s => !!document.querySelector(`${s} > .hsw input[switch]`)));
+    const armed = await p.evaluate(() => ['#tb-toggle', '#tb-done', '#ship-dd .dd-btn', '#star-up', '#dcap', '#reroll', '#theme', '#lens .lens-h[data-len="1"]'].map(s => !!document.querySelector(`${s} > .hsw input[switch]`)));
     await p.click('#tb-toggle'); await p.click('#len-dd .dd-btn'); await p.click('#len-dd li:has-text("Short")');
     await p.click('#star-dn');
     const r = await p.evaluate(() => [state.len, state.star, document.querySelector('#tb-toggle .hsw input').checked, document.querySelector('#star-dn .hsw input').checked]);
     await p.click('#tb-done'); await p.waitForFunction(() => !document.getElementById('controls').classList.contains('open'));
+    // A length's heading in the grid under the mission card picks it: the tap toggles its switch and acts once
+    await p.evaluate(() => { scrollTo(0, 0); }); await p.click('#lens .lens-h[data-len="1"]');
+    r.push(await p.evaluate(() => state.len));
     await p.evaluate(() => document.getElementById('reroll').scrollIntoView({ block: 'center' }));
     const before = await p.evaluate(() => launches); await p.click('#reroll'); const once = (await p.evaluate(() => launches)) - before;
-    check(armed.every(Boolean) && JSON.stringify(r) === '[0,7,true,true]' && once === 1 && !errs.length,
+    check(armed.every(Boolean) && JSON.stringify(r) === '[0,7,true,true,1]' && once === 1 && !errs.length,
       `iPhone haptics: controls carry a hidden switch, and a tap toggles it and acts once ${JSON.stringify([armed, r, once, errs])}`);
     // Icons are only rebuilt when they change (a rebuilt icon blinks on iOS, and a line holding one jumps): none for an
     // event tap or a slider step, none in the simulator for a filter that keeps its haul, and a relaunch rebuilds only the
@@ -535,6 +563,22 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await p.click('#tgt-dd li:has-text("Book of Basan")');
     const kept = await reloaded2 && await p.waitForFunction(() => curTgt === '10', null, { timeout: 10000 }).then(() => true, () => false);
     check(kept && /Jan 3, 2030/.test(await p.$eval('#data-date', e => e.textContent)), 'a target picked after an update reloads into the new version, keeping the target');
+    // Coming back to the app checks for an update, and a failed check or download is tried again (on an iPhone the
+    // network is often still waking when the app comes back): the first check finds no sw.js, the retry's download
+    // finds data.json changed mid-deploy, and the next retry gets the new version
+    await p.waitForTimeout(5500);  // past the one-check-per-burst window of the reload's own check
+    data.dataUpdated = '2030-01-04';
+    const dataText3 = JSON.stringify(data), dataHash3 = require('crypto').createHash('sha256').update(dataText3).digest('hex').slice(0, 16);
+    const sw3 = fs.readFileSync(swPath, 'utf8').replace(/const VERSION = "[\w-]+"/, 'const VERSION = "test-update-3"').replace(/"data\.json": "\w+"/, `"data.json": "${dataHash3}"`);
+    fs.rmSync(swPath); fs.writeFileSync(path.join(dir, 'data.json'), dataText3.replace('2030-01-04', '2030-01-05'));
+    log.length = 0;
+    const reloaded3 = p.waitForEvent('load', { timeout: 30000 }).then(() => true, () => false);
+    await p.evaluate(() => dispatchEvent(new Event('focus')));
+    await p.waitForTimeout(1000); fs.writeFileSync(swPath, sw3);
+    await p.waitForFunction(() => false, null, { timeout: 6500 }).catch(() => {}); fs.writeFileSync(path.join(dir, 'data.json'), dataText3);
+    const retried = await reloaded3 && /Jan 4, 2030/.test(await p.waitForFunction(() => /2030/.test(document.getElementById('data-date').textContent) && document.getElementById('data-date').textContent, null, { timeout: 10000 }).then(h => h.jsonValue(), () => ''));
+    const swTries = log.filter(u => u === '/sw.js').length;
+    check(retried && swTries >= 3, `coming back checks for an update and retries a failed check and a failed download (sw.js fetched ${swTries}×)`);
     await ctx.close(); srv2.close(); fs.rmSync(dir, { recursive: true, force: true });
   }
   await b.close(); srv.close();

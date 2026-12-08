@@ -6,7 +6,8 @@ All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are
 
 - A new footer: the name with a GitHub badge showing the version, a byline with the date of the drop data, the sources
   in labeled columns, and a closing line.
-- Fixed on iPhone: link underlines in the footer and Nerd Stuff ran through the letters below the line.
+- Fixed on iPhone: link underlines in the footer and Nerd Stuff ran through the letters below the line, and past the
+  ends of the words.
 - Fixed on phones: changing the ship, mission length, stars, target, or filters no longer makes the tables flash or
   moves you on the page, including when you scroll back up afterward. Rows that stay keep their icons and slide to
   their new places.
@@ -19,6 +20,14 @@ All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are
 - Installing is confirmed: the installed app says it's ready to work offline on its first launch, and the top of the
   page shows an Installed badge.
 - Fixed: scrolling past the end of a settings dropdown list no longer scrolls the page under it.
+- Under the mission card, the three mission lengths side by side: the minimum time to your next star and to the top
+  star (a launch counts as it takes off), and how often each brings a legendary, an epic, and your target. A green check
+  marks the best of each row, and a tap on a length picks it.
+- Item tooltips share one compact layout for artifacts, stones, fragments, and ingredients, and every tooltip sits
+  closer to the pointer.
+- The installed app updates itself more reliably: it checks at every launch and whenever it comes back to the screen,
+  and tries again when a check or download fails, instead of waiting until it's restarted.
+- Fixed: a thin strip of the page showed between the toolbar and the headers stuck under it.
 
 ## 1.5.1 (2026-12-08)
 

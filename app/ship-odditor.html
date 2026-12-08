@@ -131,6 +131,57 @@ h2{font-size:var(--fs-h2);font-weight:600}
 .card-foot:first-of-type{border-top:0}
 .card-foot b{color:var(--fg);font-variant-numeric:tabular-nums}
 .card-foot:empty{display:none}
+/* The three lengths compared, under the mission card: a column per length, headed by the toolbar's length dot, its
+   mission time and (while a star is left to earn) its launch points under the name; the chosen length's column tinted in its colour. Rows: the minimum time to the next star
+   and to the top star (a launch counts as it takes off; every slot relaunches the moment it lands), then how often a
+   legendary, an epic, and the target drop. Each row's best value is bold, in its length's colour. A heading picks its length. Narrower than
+   520px, each row's label sits above its three values. */
+.lens{container-type:inline-size;border-top:1px solid var(--line);padding:4px 8px 8px}
+.lens-grid{position:relative;max-width:860px;display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));font-size:var(--fs-text);color:var(--muted);line-height:1.35}
+.lens-hl{position:absolute;inset:0;border-radius:8px;background:color-mix(in srgb, var(--tint) 8%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tint) 45%, transparent)}
+.lens-hl.c0{--tint:var(--rare);grid-column:2} .lens-hl.c1{--tint:var(--epic);grid-column:3} .lens-hl.c2{--tint:var(--legend);grid-column:4}
+.lens-grid > :not(.lens-hl){position:relative;min-width:0}  /* over the tint */
+.lens-h{display:grid;justify-items:start;align-content:start;padding:8px 10px 6px;font:inherit;text-align:left;background:none;border:0;border-radius:8px;color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lens-h .nm{display:flex;align-items:center;font-family:var(--font-display);font-weight:600;font-size:var(--fs-body);letter-spacing:.01em}
+.lens-h .len-dot{margin-right:6px}
+.lens-h .t{font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lens-pts{font-size:var(--fs-small);color:var(--muted);white-space:nowrap;cursor:help}
+.lens-h:not([aria-pressed="true"]):hover .nm{color:var(--accent)}
+.lens-h[aria-pressed="true"]{cursor:default}
+.lens-h:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lens-l,.lens-v{padding:7px 10px;border-top:1px solid var(--line)}
+.lens-l{color:var(--fg)}
+.lens-l .tgt-mark{width:.95em;height:.95em;vertical-align:-.12em;margin-right:3px;color:var(--tgt)}
+.lens-sub{display:block;font-size:var(--fs-small);color:var(--muted)}
+/* Values are regular weight; each row's best is bold, with a green check */
+.lens-v b{color:var(--fg);font-weight:400;font-variant-numeric:tabular-nums}
+.lens-val{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.lens-v.best b{font-weight:700}
+.lens-ok,.lens-info{display:grid;place-items:center;flex:none;cursor:help;-webkit-tap-highlight-color:transparent}
+.lens-ok{width:16px;height:16px;border-radius:50%;background:var(--ok);color:var(--surface)}
+.lens-ok svg{width:10px;height:10px}
+.lens-info{width:15px;height:15px;color:var(--muted)} .lens-info:hover{color:var(--fg)}
+.lens-info svg{width:15px;height:15px}
+.lens-ok:focus-visible,.lens-info:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:50%}
+.lens-sep{display:none}
+.lens-wide{grid-column:2/-1}
+@container (max-width: 520px){
+  .lens-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lens-hl.c0{grid-column:1} .lens-hl.c1{grid-column:2} .lens-hl.c2{grid-column:3}
+  .lens-corner{display:none}
+  .lens-h{padding:8px 8px 6px}
+  .lens-l{grid-column:1/-1;padding:8px 8px 0}
+  .lens-v{border-top:0;padding:2px 8px 8px}
+  .lens-wide{grid-column:1/-1}
+  .lens-l .lens-sub{display:inline;font-size:inherit} .lens-sep{display:inline}
+}
+@container (max-width: 340px){  /* the smallest phones: tighter, so each value keeps its line */
+  .lens{padding-inline:4px}
+  .lens-h,.lens-l,.lens-v{padding-inline:6px}
+  .lens-val{gap:3px} .lens-ok{width:14px;height:14px} .lens-ok svg{width:9px;height:9px}
+  .lens-h .nm{font-size:var(--fs-text)} .lens-h .len-dot{width:7px;height:7px;margin-right:4px}
+  .lens-v .lens-sub{font-size:var(--fs-micro)}
+}
 /* Before the drop data has loaded (html:not(.ready)): the mission card holds its lines with invisible stand-in text
    (.ph), and the toolbar, tables, and simulator, empty until then, are hidden and keep what follows below the fold. So
    nothing on screen moves when the data arrives (it used to push the page down, a large layout shift). */
@@ -439,11 +490,15 @@ td.r0,td.r1,td.r2,td.r3{font-weight:700}
 .notes .tgt-mark{vertical-align:-.15em;margin:0 4px 0 0}
 /* Footer: a card like Nerd Stuff, quieter (small text), laid out like Acta Imperii's. The name on the left and a badge on
    the right, like a README's: GitHub's mark, then the version, linking to the code. Under them a byline in small capitals,
-   the sources as labeled columns (stacked on phones), and a closing line. Link underlines sit below the letters'
-   descenders: Safari drew them through the g's and p's of the addresses. */
+   the sources as labeled columns (stacked on phones), and a closing line. */
 .site-foot{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:var(--fs-small);color:var(--muted);line-height:1.5;display:grid;gap:12px}
 .site-foot p{margin:0}
-.site-foot a,.notes a{color:var(--accent);text-underline-position:under;text-underline-offset:0;text-decoration-thickness:1px}
+/* Link underlines here are a 1px line drawn as a background: under the descenders (Safari drew a text underline through
+   the g's and p's of the addresses), and inset by the letters' side bearings, as on the mission card, so they start and
+   end with the letters (a text underline runs past them). `clone` gives each line of a wrapped link its own. */
+.site-foot a:not(.gh-ver),.notes a{color:var(--accent);text-decoration:none;-webkit-box-decoration-break:clone;box-decoration-break:clone;
+  background:linear-gradient(currentColor 0 0) .05em 100% / calc(100% - .09em) 1px no-repeat}
+.site-foot .foot-meta a{background-size:0 1px} .site-foot .foot-meta a:hover{background-size:calc(100% - .09em) 1px}
 .foot-top{display:flex;align-items:center;justify-content:space-between;gap:8px 12px}
 .foot-brand{display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-h3);font-weight:600;color:var(--fg)}
 .foot-mark{width:22px;height:22px;flex:none}
@@ -455,7 +510,6 @@ td.r0,td.r1,td.r2,td.r3{font-weight:700}
 .gh-ver:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (pointer:coarse){ .gh-ver{height:32px} .gh-ic{padding:0 9px} }
 .foot-meta{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:-6px!important;font-size:var(--fs-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.foot-meta a{text-decoration:none} .foot-meta a:hover{text-decoration:underline}
 .credits{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 28px;margin:0;padding-top:12px;border-top:1px solid var(--line)}
 .credits dt{font-size:var(--fs-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg);margin-bottom:2px}
 .credits dd{margin:0;text-wrap:pretty}
@@ -795,9 +849,8 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
         <button type="button" class="share-btn" id="share-link" aria-label="Share this mission"></button>
       </div>
     </div>
-    <!-- Until the data loads, invisible stand-ins hold the card's usual lines (.ph), so nothing moves when it arrives -->
-    <div class="card-foot" id="foot-facts"><div class="dots ph"><span>Maximum <b>2.31</b> launches a day with 3 slots running</span><span>Minimum time to <b>8★</b>: <b>130.0 days</b></span></div></div>
-    <div class="card-foot" id="star-progress"><div class="dots ph"><span>Reaching <b>8★</b> from scratch: <b>184</b> extended runs <span class="nw">(330.8 launch points)</span></span><span>From <b>7★</b>: <b>56</b> runs</span></div></div>
+    <!-- Until the data loads, invisible stand-ins hold the card's usual lines and grid (.ph), so nothing moves when it arrives -->
+    <div class="lens" id="lens" role="group" aria-label="Mission lengths compared"><div class="lens-grid ph"><span class="lens-corner"></span><span class="lens-h"><span class="nm">Short</span><span class="t">1d 04h 05m</span></span><span class="lens-h"><span class="nm">Standard</span><span class="t">1d 04h 05m</span></span><span class="lens-h"><span class="nm">Extended</span><span class="t">1d 04h 05m</span></span><span class="lens-l">To 8★<span class="lens-sub">500 launch points</span></span><span class="lens-v"><b>133.6 days</b><span class="lens-sub">500 launches</span></span><span class="lens-v"><b>133.6 days</b><span class="lens-sub">500 launches</span></span><span class="lens-v"><b>133.6 days</b><span class="lens-sub">500 launches</span></span><span class="lens-l">To 8★<span class="lens-sub">500 launch points</span></span><span class="lens-v"><b>133.6 days</b><span class="lens-sub">500 launches</span></span><span class="lens-v"><b>133.6 days</b><span class="lens-sub">500 launches</span></span><span class="lens-v"><b>133.6 days</b><span class="lens-sub">500 launches</span></span><span class="lens-l">A legendary every</span><span class="lens-v"><b>50 days</b></span><span class="lens-v"><b>50 days</b></span><span class="lens-v"><b>50 days</b></span><span class="lens-l">A legendary every</span><span class="lens-v"><b>50 days</b></span><span class="lens-v"><b>50 days</b></span><span class="lens-v"><b>50 days</b></span></div></div>
   </section>
 
   <div class="stick-span">
@@ -933,8 +986,8 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
       <li>The strip shows P(≥1) at each star level; the outlined cell is the selected level.</li>
       <li><svg class="tgt-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></svg><b class="icon-text">Target</b> uses only drops logged with that target set. The game doesn't publish how targeting works, and the boost varies widely, so nothing is estimated. Only the Quintillion Chicken and later can target. The count beside each target in the list is how many items were logged with it for this ship, length, and star level; "no data at N★" means none yet. Stone fragments are hidden: targeting them is almost never worthwhile (a poor return, and lower odds of tier 2–4 stones), so consume artifacts for fragments instead.</li>
       <li>Capacity = (base + per-star bump × stars) × (1 + 5% × Zero-G level), × 2 or × 3 during a capacity event, rounded down. FTL cuts mission time 1% per level, from the Quintillion Chicken up; it changes days, not drops. Quality runs from the mission's minimum to its maximum plus the per-star bump.</li>
-      <li>Star progress counts launch points (1 per short, 1.4 per standard, 1.8 per extended launch) against the game's star thresholds. "From scratch" starts at 0★; "From N★" starts when the ship reaches N★.</li>
-      <li>Days assume three slots launching together and relaunching as they land. Fueling usually makes you slower.</li>
+      <li>The grid under the mission card compares the three lengths. Stars: each launch adds launch points toward the next star (1 per short, 1.4 per standard, 1.8 per extended launch) as it takes off, so the minimum time has all three slots launching now and relaunching the moment they land. Drops: how often a legendary, an epic, or the target comes back from each length, at your research. A green check marks each row's best.</li>
+      <li>Days in the tier summaries count until the last launch lands, with three slots launching together and relaunching as they land. Fueling usually makes you slower.</li>
       <li><span class="rough">Faded, underlined values</span> (≈ in tooltips) rest on fewer than 5 sightings and are rough. Thin data for a whole mission is flagged above the tables.</li>
     </ul>
   </section>
@@ -1060,7 +1113,7 @@ const setInner = (el, html) => { if (el._html !== html) { el.innerHTML = html; e
 const setTxt = (el, str) => { if (el.textContent !== str) el.textContent = str; };
 const setAttr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
 const arm = el => { if (canArm && !el.querySelector(":scope > .hsw")) el.insertAdjacentHTML("beforeend", HSW); };
-const TICKS = ".tb-row button, .tb-toggle, .dd-list li[data-i], #reroll, #reroll-float, #theme, #sort button";
+const TICKS = ".tb-row button, .tb-toggle, .dd-list li[data-i], .lens-h, #reroll, #reroll-float, #theme, #sort button";
 let lastTick = 0;
 if (canVibrate) document.addEventListener("click", e => {
   if (!e.target.closest?.(TICKS)) return;
@@ -1214,6 +1267,8 @@ const FMT = {
   f2: x => x.toFixed(2),
   pct: x => pct(x), num: x => num(x), k: fmtK, dur: fmtDurFull, when: whenMain,
   pd: x => x >= 10 ? x.toFixed(1) : x.toFixed(2),
+  eta: d => d <= 0 ? "Right away" : whenMain(d),
+  every: d => d === Infinity ? "Never logged" : Number.isNaN(d) ? "No data" : d * 1440 < 60 ? `${Math.max(1, Math.round(d * 1440))} min` : whenMain(d),
   launch: x => fmtInt(Math.max(1, Math.round(x))),
 };
 let NREC = null;  // set by setHTML to collect the numbers a block is built from
@@ -1456,26 +1511,23 @@ function tileHtml(file, r, attrs = ""){
   return `<div class="rw${r ? " g g" + r : ""}"${off} ${attrs}>${r ? GLOW : ""}<img src="${icon(file)}" alt="" loading="lazy"></div>`;
 }
 
-/* Tooltip: effect, slots and chance for each rarity of the hovered item */
+/* Item tooltip, one shape for every kind: the icon, name (with the rarity when it's about one), and tier, kind and
+   quality; a table of what each rarity does and its chance (artifacts add slots; fragments and ingredients get one row
+   saying what they're for); then one line saying what the chances are per. `hl` is the rarity to mark, if any. */
 function tipHtml(id, hl){
-  const it = DATA.items[id];
-  const kind = { art: "Artifact", stone: it.n.toLowerCase().includes("fragment") ? "Stone fragment" : "Stone", ing: "Ingredient" }[it.c];
-  const launchName = `${starTxt(state.star)} ${mission().label.toLowerCase()} ${shipTag(ship())} launch`;
-  let body;
-  if (!it.e.length) {
-    body = `<div class="none" style="margin-top:0">${it.c === "ing" ? "Crafting ingredient. No effect of its own." : "Crafting material. No effect of its own; combine fragments into stones."}</div>`;
-  } else {
-    const showSlots = it.c === "art";
-    body = `<table><thead><tr><th>Rarity</th><th>Effect</th>${showSlots ? "<th>Slots</th>" : ""}<th>Chance</th></tr></thead><tbody>${
-      it.e.map(([r, eff, slots]) => `<tr class="${r === hl ? "hl h" + r : ""}"><td class="${RAR_CLASS[r]}">${RARITIES[r]}</td><td>${eff}</td>${showSlots ? `<td>${slots ? slots : "0"}</td>` : ""}<td>${seen(id, r, state.star) > 0 && seen(id, r, state.star) < ROUGH ? "≈\u2009" : ""}${pct(P(lamEff(id, r, state.star)))}</td></tr>`).join("")
-    }</tbody></table>`;
-    if (it.c === "stone") body += `<div class="none">Effect applies while set in an artifact slot.</div>`;
-  }
-  // e.g. "9.65% chance per 8★ extended [ship] Atreggies Henliner launch"
-  if (hl != null || it.c !== "art") body += `<div class="none"><b>${pct(P(lamEff(id, hl ?? 0, state.star)))}</b> chance per ${launchName}</div>`;
-  else body += `<div class="none">Chances are per ${launchName}</div>`;
+  const it = DATA.items[id], frag = it.c === "stone" && it.t === 1;
+  const kind = { art: "artifact", stone: frag ? "stone fragment" : "stone", ing: "ingredient" }[it.c];
+  const chance = r => `${seen(id, r, state.star) > 0 && seen(id, r, state.star) < ROUGH ? "≈\u2009" : ""}${pct(P(lamEff(id, r, state.star)))}`;
+  const showSlots = it.c === "art";
+  const rows = it.e.length ? it.e.map(([r, eff, slots]) => [r, eff, slots])
+    : [[0, frag ? `Crafts ${it.f.toLowerCase()}s` : "Crafting only", null]];
+  const body = `<table><thead><tr><th>Rarity</th><th>Effect</th>${showSlots ? "<th>Slots</th>" : ""}<th>Chance</th></tr></thead><tbody>${
+    rows.map(([r, eff, slots]) => `<tr class="${r === hl ? "hl h" + r : ""}"><td class="${RAR_CLASS[r]}">${RARITIES[r]}</td><td>${eff}</td>${showSlots ? `<td>${slots || 0}</td>` : ""}<td>${chance(r)}</td></tr>`).join("")
+  }</tbody></table>`;
+  const per = `Chance of at least one per ${starTxt(state.star)} ${mission().label.toLowerCase()} launch${curTgt ? `, targeting ${DATA.targets[curTgt].n}` : ""}`;
   const title = (hl ? `<span class="tt-r ${RAR_CLASS[hl]}">${RARITIES[hl]}</span> ` : "") + it.n + (isTgt(id) ? TGT_MARK : "");
-  return `<div class="tip-head">${tileHtml(it.i, hl || 0)}<div><span class="tip-title">${title}</span><span class="tip-sub">Tier ${it.t} ${kind.toLowerCase()} · quality ${it.q}${it.fe ? " · " + it.fe.toLowerCase() : ""}</span></div></div>${body}`;
+  const sub = `Tier ${it.t} ${kind} · quality ${it.q}${it.c === "stone" && !frag ? " · works when set in an artifact" : ""}`;
+  return `<div class="tip-head">${tileHtml(it.i, hl || 0)}<div><span class="tip-title">${title}</span><span class="tip-sub">${sub}</span></div></div>${body}<div class="none">${per}</div>`;
 }
 function wireTooltip(){
   const tip = document.createElement("div");
@@ -1483,10 +1535,12 @@ function wireTooltip(){
   document.body.appendChild(tip);
   let current = null, lastPointer = 0;
   const place = (x, y) => {
+    // Just clear of the mouse arrow, which points up-left from (x, y); flipped above or left near an edge, where no
+    // arrow is in the way, a little closer
     const pad = 12, w = tip.offsetWidth, h = tip.offsetHeight;
-    let left = x + 16, top = y + 16;
-    if (left + w > innerWidth - pad) left = Math.max(pad, x - w - 16);
-    if (top + h > innerHeight - pad) top = Math.max(pad, y - h - 16);
+    let left = x + 10, top = y + 12;
+    if (left + w > innerWidth - pad) left = Math.max(pad, x - w - 8);
+    if (top + h > innerHeight - pad) top = Math.max(pad, y - h - 8);
     tip.style.left = left + "px"; tip.style.top = top + "px";
   };
   // Targets: item rows/tiles ([data-id]) and short explainers ([data-tip]: column headers, research labels,
@@ -1499,7 +1553,7 @@ function wireTooltip(){
     if (current !== el || (el.dataset.tip != null && el.dataset.tip !== shownTip)) {
       current = el; shownTip = el.dataset.tip;
       tip.classList.toggle("tip-text", !el.dataset.id);
-      tip.innerHTML = el.dataset.id ? tipHtml(el.dataset.id, el.dataset.r != null ? +el.dataset.r : null)
+      tip.innerHTML = el.dataset.id ? tipHtml(el.dataset.id, el.dataset.r != null ? +el.dataset.r : state.rar !== "all" && el.closest("#tiers") ? +state.rar : null)
         : el.dataset.tipk ? colTip(el.dataset.tipk, el.dataset.tipr || "") : el.dataset.tip;
     }
     tip.hidden = false; place(x, y);
@@ -1608,7 +1662,7 @@ let shipDD, lenDD, tgtDD, starsDD, catsDD, rarDD;
 const CATS = [["art", "Artifacts"], ["stone", "Stones"], ["ing", "Ingredients"]];  // value, name
 // Each kind's icon in the Items dropdown and pill: one well-known item of it, picked to read at 22 px and to look unlike
 // the other two (owner, Dec 2026)
-const CAT_ICON = { art: "afx_puzzle_cube_4.webp", stone: "afx_soul_stone_4.webp", ing: "afx_solar_titanium_3.webp" };
+const CAT_ICON = { art: "afx_puzzle_cube_2.webp", stone: "afx_tachyon_stone_3.webp", ing: "afx_solar_titanium_2.webp" };
 const catIco = c => `<img class="item-ico" src="${icon(CAT_ICON[c])}" alt="">`;
 // A pill for the folded toolbar. With `short`, narrow screens show that instead ("" = just the icon).
 // `o` is its place in the order pills are shortened when the row is full (fitPills).
@@ -1655,6 +1709,8 @@ function wire(){
       btn: `<i class="len-dot l${i}"></i><span class="dd-t">${m.label}</span>` })),  // the duration is in the list and the mission card
     () => state.len,
     v => { state.len = v; render(); });
+  // A length's heading in the comparison under the mission card picks it, like the Length dropdown
+  $("lens").addEventListener("click", e => { const b = e.target.closest(".lens-h"); if (b && +b.dataset.len !== state.len) { state.len = +b.dataset.len; render(); } });
   tgtDD = makeDropdown("tgt-dd", targetOptions, () => curTgt || "none", v => { state.target = v; render(); },
     "Stone fragments are hidden: targeting them is almost never worthwhile.");
   // The compact toolbar's dropdown copies of the Stars, Items, and Rarity buttons
@@ -1722,10 +1778,18 @@ function wire(){
     const pin = sc.previousElementSibling;
     if (pin && pin.classList.contains("pin")) { pin.firstElementChild.scrollLeft = sc.scrollLeft; pin.firstElementChild.classList.toggle("end", end); }
   }, { capture: true, passive: true });
-  // Pinned label rows sit just under the sticky toolbar, whatever its height (it wraps, folds, and opens)
-  // (set only when it changes: a custom property on the root makes the browser restyle the whole page)
+  // Everything that sticks under the toolbar (pinned label rows, the simulator's group headers) sits at its height,
+  // whatever it is (it wraps, folds, and opens). That height is often fractional (106.5px on a desktop): offsetHeight
+  // rounded it up, which left a half-pixel strip of the page showing between the toolbar and what stuck under it (owner,
+  // Dec 2026). So it's the exact height rounded down to a device pixel: never a gap, at most a pixel tucked under the
+  // toolbar's bottom edge. Set only when it changes: a custom property on the root makes the browser restyle the page.
   let pinTop = "";
-  new ResizeObserver(() => { const v = $("controls").offsetHeight + "px"; if (v !== pinTop) document.documentElement.style.setProperty("--pin-top", pinTop = v); }).observe($("controls"));
+  const setPinTop = () => {
+    const dpr = devicePixelRatio || 1, v = Math.floor($("controls").getBoundingClientRect().height * dpr + 1e-3) / dpr + "px";
+    if (v !== pinTop) document.documentElement.style.setProperty("--pin-top", pinTop = v);
+  };
+  new ResizeObserver(setPinTop).observe($("controls"));
+  addEventListener("resize", setPinTop);  // a browser zoom changes the device pixel size without resizing the toolbar
   new ResizeObserver(() => { if ($("tiers").clientWidth !== wideW) measureWide(); }).observe($("tiers"));  // turning a phone, resizing
   // The toolbar is stuck once it reaches its sticky offset (the safe-area inset); checked at most once a frame
   const bar = $("controls"); let barTop = 0, barRaf = 0;
@@ -1868,17 +1932,69 @@ function renderTop(sh, m, s, full = true){
   const timeNote = !sh.ftl ? ` <span class="dim">(FTL n/a)</span>` : state.ftl ? ` <span class="dim">(−${N("h|ftln", state.ftl, "int")}%)</span>` : "";
   setHTML($("hero-stats"), () => `<span><b>${N("h|s", s, "int")}★</b> of ${sh.maxStars}</span><span>${heroTip("Capacity", HERO_TIPS.cap)} <b>${N("h|cap", capAt(s), "int")}</b>${capNote}</span><span>${heroTip("Time", HERO_TIPS.time)} <b>${N("h|time", seconds(), "dur")}</b>${timeNote}</span><span>${heroTip("Quality", HERO_TIPS.q)} <b>${m.qMin}&nbsp;–&nbsp;${N("h|q", qTop, "f2")}</b></span>`);
 
-  // Launch rate, plus runs and minimum time to reach the selected star level
-  const pts = [1, 1.4, 1.8][state.len];
-  const need = sh.req.slice(0, s).reduce((a, b) => a + b, 0);
-  const runs = Math.ceil(need / pts - 1e-9);
-  const stepRuns = s ? Math.ceil(sh.req[s - 1] / pts - 1e-9) : 0;     // from the moment the ship reaches (s−1)★
-  const days = Math.ceil(runs / SLOTS) * seconds() / 86400;          // three slots launch together, in rounds
-  setHTML($("foot-facts"), () => `<div class="dots"><span>Maximum <b>${N("f|pd", perDay(), "pd")}</b> launches a day with ${SLOTS} slots running</span>` +
-    (sh.maxStars && s ? `<span>Minimum time to <b>${N("f|s", s, "int")}★</b>: <b>${N("f|when", days, "when", whenNote(days))}</b></span>` : "") + `</div>`);
-  setHTML($("star-progress"), () => `<div class="dots">${!sh.maxStars ? `<span>${sh.name} has no star levels.</span>`
-    : s === 0 ? `<span>0★ is the starting level. Pick a star level to see how many ${m.label.toLowerCase()} runs it takes to reach it.</span>`
-    : `<span>Reaching <b>${N("p|s", s, "int")}★</b> from scratch: <b>${N("p|runs", runs, "int")}</b> ${m.label.toLowerCase()} runs <span class="nw">(${N("p|need", need, "int")} launch points)</span></span><span>From <b>${N("p|s1", s - 1, "int")}★</b>: <b>${N("p|step", stepRuns, "int")}</b> runs</span>`}</div>`);
+  renderLens(sh, s);
+}
+
+// The three lengths compared (see .lens). Stars: a launch counts toward the next star as it takes off, so with every
+// slot launching now and relaunching the moment it lands, the last launch needed goes up after ceil(launches / 3) − 1
+// mission times. Drops: how often a legendary, an epic, and (targeting) the target's family come back, at your research,
+// from each length's own drop data; with a target, the other lengths' targeted files load the first time they're needed.
+const LEN_PTS = [1, 1.4, 1.8];
+// Marks with a tooltip (hover, tap, or focus): the best value's green check, and an info icon after "Never logged" and
+// "No data". The label is the tip as plain text, for screen readers.
+const lensMark = (cls, svg, tip) => `<span class="${cls}" role="img" tabindex="0" aria-label="${tip.replace(/<br>/g, ". ").replace(/<[^>]+>/g, "")}" data-tip="${tip.replace(/"/g, "&quot;")}">${svg}</span>`;
+const LENS_OK = tip => lensMark("lens-ok", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`, tip);
+const LENS_INFO = tip => lensMark("lens-info", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>`, tip);
+function renderLens(sh, s){
+  const box = $("lens"), dur = i => sh.missions[i].seconds * (sh.ftl ? 1 - 0.01 * state.ftl : 1);
+  const cap = i => { const m = sh.missions[i]; return Math.floor((m.cap + m.capBump * s) * capMult()); };
+  const lvl = i => {
+    if (!curTgt) return sh.missions[i].levels[String(s)];
+    const id = `${sh.id}/${i}`, t = TGT[id];
+    if (!t) { loadTargets(id).then(() => { if (ship() === sh && curTgt) { renderLens(ship(), state.star); syncRolls([box], true); } }, () => {}); return null; }
+    return t[s] && t[s][curTgt];
+  };
+  // Days between drops matching `pick(itemId, rarity)`, or Infinity if none was ever logged
+  const every = (i, pick) => {
+    const L = lvl(i); if (!L || !L.n) return NaN;
+    let k = 0; for (const [id, c] of Object.entries(L.d)) c.forEach((v, r) => { if (pick(id, r)) k += v; });
+    const perDay = k / L.n * cap(i) * SLOTS * 86400 / dur(i);
+    return perDay ? 1 / perDay : Infinity;
+  };
+  const toStar = (to, i) => { const L = Math.ceil(sh.req.slice(s, to).reduce((a, b) => a + b, 0) / LEN_PTS[i] - 1e-9); return [L, (Math.ceil(L / SLOTS) - 1) * dur(i) / 86400]; };
+  const names = sh.missions.map(m => m.label), sr = i => `<span class="sr-only">${names[i]}: </span>`;
+  // Each length's launch points, under its mission time, while a star is left to earn
+  const pts = i => sh.maxStars && s < sh.maxStars ? `<span class="lens-pts" data-tip="<b>${LEN_PTS[i]}× launch points</b><br>Each ${names[i].toLowerCase()} launch adds ${LEN_PTS[i]} launch point${LEN_PTS[i] === 1 ? "" : "s"} toward the ship's next star: short 1, standard 1.4, extended 1.8.">${LEN_PTS[i]}× points</span>` : "";
+  // A row: its label, then one cell per length; the smallest value (the soonest) is the best
+  const row = (label, vals, cell, bestTip) => {
+    // "Never logged" (Infinity) counts as worse than any rate; "No data" (NaN) isn't compared
+    const cmp = vals.filter(v => !Number.isNaN(v)), fin = cmp.filter(Number.isFinite), best = cmp.length > 1 && fin.length && Math.min(...fin);
+    const isBest = v => v === best && fin.filter(x => x === best).length === 1;
+    return `<span class="lens-l">${label}</span>` + vals.map((v, i) => `<span class="lens-v${isBest(v) ? " best" : ""}">${sr(i)}${cell(v, i, isBest(v) ? LENS_OK(bestTip(i)) : "")}</span>`).join("");
+  };
+  setHTML(box, () => {
+    let h = `<div class="lens-grid"><span class="lens-hl c${state.len}" aria-hidden="true"></span><span class="lens-corner"></span>` +
+      names.map((n, i) => `<button type="button" class="lens-h" data-len="${i}" aria-pressed="${i === state.len}"><span class="nm"><i class="len-dot l${i}"></i>${n}</span><span class="t">${N(`l|t${i}`, dur(i), "dur")}</span>${pts(i)}${HSW}</button>`).join("");
+    if (!sh.maxStars) h += `<span class="lens-l">Stars</span><span class="lens-v lens-wide">${sh.name} has no star levels.</span>`;
+    else if (s >= sh.maxStars) h += `<span class="lens-l">Stars</span><span class="lens-v lens-wide">${s}★ is the top star level.</span>`;
+    else for (const to of s + 1 < sh.maxStars ? [s + 1, sh.maxStars] : [s + 1]) {
+      const pts = sh.req.slice(s, to).reduce((a, b) => a + b, 0), t = [0, 1, 2].map(i => toStar(to, i));
+      h += row(`To ${to}★${to === sh.maxStars && to > s + 1 ? ", the top" : ""}<span class="lens-sub"><span class="lens-sep">, </span>${fmtInt(pts)} launch points</span>`, t.map(x => x[1]),
+        (d, i, ok) => `<span class="lens-val"><b>${N(`l|d${to}|${i}`, d, "eta")}</b>${ok}</span><span class="lens-sub">${N(`l|n${to}|${i}`, t[i][0], "int")} launch${t[i][0] === 1 ? "" : "es"}</span>`,
+        i => `<b>Fastest to ${to}★</b><br>${names[i]} missions get there soonest. A launch counts as it takes off; this assumes all ${SLOTS} slots relaunch the moment they land.`);
+    }
+    const drops = [[`A <span class="t-legend">legendary</span> every`, (id, r) => r === 3, "a legendary"], [`An <span class="t-epic">epic</span> every`, (id, r) => r === 2, "an epic"]];
+    if (curTgt) { const fam = new Set(Object.values(DATA.targets[curTgt].it).map(String)); drops.push([`${TGT_MARK}${DATA.targets[curTgt].n} every`, id => fam.has(id), DATA.targets[curTgt].n]); }
+    const where = `at ${s}★${curTgt ? " with this target" : ""}`;
+    const why = d => d === Infinity ? LENS_INFO(`<b>Never logged</b><br>No player has logged one from these missions ${where} yet. It may still drop, but too rarely to measure.`)
+      : Number.isNaN(d) ? LENS_INFO(`<b>No data</b><br>No player has logged these missions ${where} yet, so there's nothing to measure.`) : "";
+    drops.forEach(([label, pick, what], j) => {
+      const v = [0, 1, 2].map(i => every(i, pick));
+      h += row(label, v, (d, i, ok) => `<span class="lens-val"><b>${N(`l|e${j}|${i}`, d, "every")}</b>${ok}${why(d)}</span>`,
+        i => `<b>${what[0].toUpperCase() + what.slice(1)} most often</b><br>${names[i]} missions bring ${what} most often, at your Zero-G, FTL, and capacity event.`);
+    });
+    return h + `</div>`;
+  });
 }
 
 // The "Any rarity / Common…" band row's height, which the pinned label rows skip (one font and size, so one value)
@@ -2101,7 +2217,7 @@ function renderValues(){
   if ([state.ship, state.len, curTgt, state.star, capAt(s)].join("|") !== rewardKey) {
     clearTimeout(rewardTimer); rewardTimer = setTimeout(() => renderReward(), 320);
   }
-  syncRolls([$("hero-stats"), $("foot-facts"), $("star-progress"), ...roots]);
+  syncRolls([$("hero-stats"), $("lens"), ...roots]);
 }
 // New value for a table number from its key: "<item>|per|A", "<item>|p|2", "<item>|k|A", "t3|all", "t3|see", "t3|tgt"…
 function valueFor(key, ids, r, s){
@@ -2846,10 +2962,27 @@ if (location.hostname === "nich.codes") {
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   // Registered once the page has loaded and drawn its tables: a first install downloads the whole app (every ship's
   // targeted data included), which shouldn't compete with what the page needs to show first
+  // Checking for a new version: at every launch, whenever the app comes back to the screen, when the network comes
+  // back, and hourly while it stays open. An iPhone app is resumed, not restarted: its timers sleep in the background,
+  // and the network is often still waking when it comes back, so one check there could fail and leave the old version
+  // until the app was force-quit (owner's iPhone, Dec 2026). So a check that fails is tried again, and so is a new
+  // version whose download failed (the app put away mid-way, say): after 5 s, then twice as long each time, up to 5 min.
   const register = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
-    const check = () => reg.update().catch(() => {});
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+    let last = 0, wait = 0, timer = 0;
+    const retry = () => { clearTimeout(timer); wait = Math.min(wait ? wait * 2 : 5000, 300000); timer = setTimeout(() => check(true), wait); };
+    const check = (now = false) => {
+      if (document.hidden || (!now && performance.now() - last < 5000)) return;  // one check for a burst of return events
+      last = performance.now(); clearTimeout(timer);
+      reg.update().then(() => { if (!reg.installing) wait = 0; }, retry);
+    };
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing; let ok = false;
+      w && w.addEventListener("statechange", () => { if (w.state === "installed" || w.state === "activated") { ok = true; wait = 0; } else if (w.state === "redundant" && !ok) retry(); });
+    });
+    document.addEventListener("visibilitychange", () => check());
+    for (const ev of ["pageshow", "focus", "online"]) addEventListener(ev, () => check(ev === "online"));
     setInterval(check, 60 * 60 * 1000);
+    check(true);
   }).catch(() => {});
   afterTables(() => { if (document.readyState === "complete") register(); else addEventListener("load", register, { once: true }); });
   let controlled = !!navigator.serviceWorker.controller;
