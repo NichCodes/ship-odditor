@@ -409,17 +409,29 @@ td.r0,td.r1,td.r2,td.r3{font-weight:700}
 .notes ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .notes a{color:var(--accent)}
 .notes .tgt-mark{vertical-align:-.15em;margin:0 4px 0 0}
-/* Footer: a card like Nerd Stuff, quieter (small text). The name and version with the credit, the sources as labeled
-   rows (side by side where there's room, stacked on phones), then the data date. Labels are the darker text color,
-   like Nerd Stuff's lead terms. */
-.site-foot{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:var(--fs-small);color:var(--muted);line-height:1.5;display:grid;gap:10px}
+/* Footer: a card like Nerd Stuff, quieter (small text), laid out like Acta Imperii's. The name on the left and a badge on
+   the right, like a README's: GitHub's mark, then the version, linking to the code. Under them a byline in small capitals,
+   the sources as labeled columns (stacked on phones), and a closing line. Link underlines sit below the letters'
+   descenders: Safari drew them through the g's and p's of the addresses. */
+.site-foot{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:var(--fs-small);color:var(--muted);line-height:1.5;display:grid;gap:12px}
 .site-foot p{margin:0}
-.site-foot a{color:var(--accent);text-underline-offset:2px}
-.foot-lead b{font-family:var(--font-display);font-weight:600;color:var(--fg);letter-spacing:.01em}
-.credits{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 18px;margin:0}
-.credits dt{color:var(--fg)}
+.site-foot a,.notes a{color:var(--accent);text-underline-position:under;text-underline-offset:0;text-decoration-thickness:1px}
+.foot-top{display:flex;align-items:center;justify-content:space-between;gap:8px 12px}
+.foot-brand{display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-h3);font-weight:600;color:var(--fg)}
+.foot-mark{width:22px;height:22px;flex:none}
+.gh-ver{flex:none;display:inline-flex;align-items:stretch;height:26px;border:1px solid color-mix(in srgb, var(--accent) 40%, var(--line));border-radius:6px;overflow:hidden;color:var(--accent);text-decoration:none;transition:border-color .15s}
+.gh-ic{display:grid;place-items:center;padding:0 7px;background:color-mix(in srgb, var(--accent) 12%, transparent);transition:background-color .15s}
+.gh-ic svg{width:15px;height:15px;fill:currentColor}
+.gh-v{display:flex;align-items:center;padding:0 9px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums}
+.gh-ver:hover{border-color:var(--accent)} .gh-ver:hover .gh-ic{background:color-mix(in srgb, var(--accent) 22%, transparent)}
+.gh-ver:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (pointer:coarse){ .gh-ver{height:32px} .gh-ic{padding:0 9px} }
+.foot-meta{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:-6px!important;font-size:var(--fs-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.foot-meta a{text-decoration:none} .foot-meta a:hover{text-decoration:underline}
+.credits{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 28px;margin:0;padding-top:12px;border-top:1px solid var(--line)}
+.credits dt{font-size:var(--fs-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg);margin-bottom:2px}
 .credits dd{margin:0;text-wrap:pretty}
-@media (max-width:560px){ .credits{grid-template-columns:minmax(0,1fr);gap:0} .credits dd + dt{margin-top:6px} }
+.foot-note{padding-top:10px;border-top:1px solid var(--line)}
 /* Rates that rest on fewer than 5 sightings */
 .rough,.rough .n{opacity:.62;text-decoration:underline dotted;text-underline-offset:3px}
 .rough .n{opacity:1}
@@ -610,7 +622,7 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
   <header>
     <div class="topline">
       <div class="brand">
-        <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path fill="var(--rare)" d="M50.0 4.0 L52.6 4.2 L55.3 4.7 L57.9 5.6 L60.5 6.8 L63.0 8.3 L65.4 10.2 L67.8 12.3 L70.1 14.8 L72.2 17.5 L74.3 20.4 L76.2 23.6 L77.9 27.0 L79.5 30.6 L80.8 34.3 L82.0 38.1 L83.0 42.0 L83.7 46.0 L84.1 50.0 L84.3 54.0 L84.2 58.0 L83.9 61.9 L83.3 65.7 L82.4 69.4 L81.2 73.0 L79.7 76.4 L78.0 79.6 L76.0 82.5 L73.8 85.2 L71.3 87.7 L68.7 89.8 L65.9 91.7 L62.9 93.2 L59.8 94.4 L56.6 95.3 L53.3 95.8 L50.0 96.0 L46.7 95.8 L43.4 95.3 L40.2 94.4 L37.1 93.2 L34.1 91.7 L31.3 89.8 L28.7 87.7 L26.2 85.2 L24.0 82.5 L22.0 79.6 L20.3 76.4 L18.8 73.0 L17.6 69.4 L16.7 65.7 L16.1 61.9 L15.8 58.0 L15.7 54.0 L15.9 50.0 L16.3 46.0 L17.0 42.0 L18.0 38.1 L19.2 34.3 L20.5 30.6 L22.1 27.0 L23.8 23.6 L25.7 20.4 L27.8 17.5 L29.9 14.8 L32.2 12.3 L34.6 10.2 L37.0 8.3 L39.5 6.8 L42.1 5.6 L44.7 4.7 L47.4 4.2Z"/><path fill="var(--epic)" d="M50.0 14.7 L52.1 14.9 L54.1 15.3 L56.2 15.9 L58.2 16.9 L60.1 18.1 L62.0 19.5 L63.9 21.2 L65.7 23.1 L67.3 25.2 L68.9 27.5 L70.4 30.0 L71.8 32.7 L73.0 35.4 L74.1 38.3 L75.0 41.3 L75.7 44.4 L76.3 47.5 L76.6 50.6 L76.8 53.7 L76.7 56.8 L76.4 59.9 L76.0 62.9 L75.2 65.8 L74.3 68.5 L73.2 71.2 L71.8 73.7 L70.3 76.0 L68.6 78.1 L66.6 80.0 L64.6 81.7 L62.4 83.1 L60.0 84.3 L57.6 85.3 L55.1 85.9 L52.6 86.4 L50.0 86.5 L47.4 86.4 L44.9 85.9 L42.4 85.3 L40.0 84.3 L37.6 83.1 L35.4 81.7 L33.4 80.0 L31.4 78.1 L29.7 76.0 L28.2 73.7 L26.8 71.2 L25.7 68.5 L24.8 65.8 L24.0 62.9 L23.6 59.9 L23.3 56.8 L23.2 53.7 L23.4 50.6 L23.7 47.5 L24.3 44.4 L25.0 41.3 L25.9 38.3 L27.0 35.4 L28.2 32.7 L29.6 30.0 L31.1 27.5 L32.7 25.2 L34.3 23.1 L36.1 21.2 L38.0 19.5 L39.9 18.1 L41.8 16.9 L43.8 15.9 L45.9 15.3 L47.9 14.9Z"/><path fill="var(--legend)" d="M50.0 25.5 L51.5 25.6 L53.0 25.8 L54.4 26.3 L55.9 27.0 L57.3 27.9 L58.6 28.9 L60.0 30.1 L61.2 31.5 L62.5 33.0 L63.6 34.7 L64.7 36.4 L65.6 38.3 L66.5 40.3 L67.3 42.4 L67.9 44.5 L68.5 46.7 L68.8 49.0 L69.1 51.2 L69.2 53.5 L69.2 55.7 L69.0 57.9 L68.6 60.0 L68.1 62.1 L67.5 64.1 L66.6 66.0 L65.7 67.8 L64.6 69.4 L63.3 70.9 L62.0 72.3 L60.5 73.5 L58.9 74.6 L57.2 75.4 L55.5 76.1 L53.7 76.6 L51.8 76.9 L50.0 77.0 L48.2 76.9 L46.3 76.6 L44.5 76.1 L42.8 75.4 L41.1 74.6 L39.5 73.5 L38.0 72.3 L36.7 70.9 L35.4 69.4 L34.3 67.8 L33.4 66.0 L32.5 64.1 L31.9 62.1 L31.4 60.0 L31.0 57.9 L30.8 55.7 L30.8 53.5 L30.9 51.2 L31.2 49.0 L31.5 46.7 L32.1 44.5 L32.7 42.4 L33.5 40.3 L34.4 38.3 L35.3 36.4 L36.4 34.7 L37.5 33.0 L38.8 31.5 L40.0 30.1 L41.4 28.9 L42.7 27.9 L44.1 27.0 L45.6 26.3 L47.0 25.8 L48.5 25.6Z"/></svg>
+        <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><g id="logo-eggs"><path fill="var(--rare)" d="M50.0 4.0 L52.6 4.2 L55.3 4.7 L57.9 5.6 L60.5 6.8 L63.0 8.3 L65.4 10.2 L67.8 12.3 L70.1 14.8 L72.2 17.5 L74.3 20.4 L76.2 23.6 L77.9 27.0 L79.5 30.6 L80.8 34.3 L82.0 38.1 L83.0 42.0 L83.7 46.0 L84.1 50.0 L84.3 54.0 L84.2 58.0 L83.9 61.9 L83.3 65.7 L82.4 69.4 L81.2 73.0 L79.7 76.4 L78.0 79.6 L76.0 82.5 L73.8 85.2 L71.3 87.7 L68.7 89.8 L65.9 91.7 L62.9 93.2 L59.8 94.4 L56.6 95.3 L53.3 95.8 L50.0 96.0 L46.7 95.8 L43.4 95.3 L40.2 94.4 L37.1 93.2 L34.1 91.7 L31.3 89.8 L28.7 87.7 L26.2 85.2 L24.0 82.5 L22.0 79.6 L20.3 76.4 L18.8 73.0 L17.6 69.4 L16.7 65.7 L16.1 61.9 L15.8 58.0 L15.7 54.0 L15.9 50.0 L16.3 46.0 L17.0 42.0 L18.0 38.1 L19.2 34.3 L20.5 30.6 L22.1 27.0 L23.8 23.6 L25.7 20.4 L27.8 17.5 L29.9 14.8 L32.2 12.3 L34.6 10.2 L37.0 8.3 L39.5 6.8 L42.1 5.6 L44.7 4.7 L47.4 4.2Z"/><path fill="var(--epic)" d="M50.0 14.7 L52.1 14.9 L54.1 15.3 L56.2 15.9 L58.2 16.9 L60.1 18.1 L62.0 19.5 L63.9 21.2 L65.7 23.1 L67.3 25.2 L68.9 27.5 L70.4 30.0 L71.8 32.7 L73.0 35.4 L74.1 38.3 L75.0 41.3 L75.7 44.4 L76.3 47.5 L76.6 50.6 L76.8 53.7 L76.7 56.8 L76.4 59.9 L76.0 62.9 L75.2 65.8 L74.3 68.5 L73.2 71.2 L71.8 73.7 L70.3 76.0 L68.6 78.1 L66.6 80.0 L64.6 81.7 L62.4 83.1 L60.0 84.3 L57.6 85.3 L55.1 85.9 L52.6 86.4 L50.0 86.5 L47.4 86.4 L44.9 85.9 L42.4 85.3 L40.0 84.3 L37.6 83.1 L35.4 81.7 L33.4 80.0 L31.4 78.1 L29.7 76.0 L28.2 73.7 L26.8 71.2 L25.7 68.5 L24.8 65.8 L24.0 62.9 L23.6 59.9 L23.3 56.8 L23.2 53.7 L23.4 50.6 L23.7 47.5 L24.3 44.4 L25.0 41.3 L25.9 38.3 L27.0 35.4 L28.2 32.7 L29.6 30.0 L31.1 27.5 L32.7 25.2 L34.3 23.1 L36.1 21.2 L38.0 19.5 L39.9 18.1 L41.8 16.9 L43.8 15.9 L45.9 15.3 L47.9 14.9Z"/><path fill="var(--legend)" d="M50.0 25.5 L51.5 25.6 L53.0 25.8 L54.4 26.3 L55.9 27.0 L57.3 27.9 L58.6 28.9 L60.0 30.1 L61.2 31.5 L62.5 33.0 L63.6 34.7 L64.7 36.4 L65.6 38.3 L66.5 40.3 L67.3 42.4 L67.9 44.5 L68.5 46.7 L68.8 49.0 L69.1 51.2 L69.2 53.5 L69.2 55.7 L69.0 57.9 L68.6 60.0 L68.1 62.1 L67.5 64.1 L66.6 66.0 L65.7 67.8 L64.6 69.4 L63.3 70.9 L62.0 72.3 L60.5 73.5 L58.9 74.6 L57.2 75.4 L55.5 76.1 L53.7 76.6 L51.8 76.9 L50.0 77.0 L48.2 76.9 L46.3 76.6 L44.5 76.1 L42.8 75.4 L41.1 74.6 L39.5 73.5 L38.0 72.3 L36.7 70.9 L35.4 69.4 L34.3 67.8 L33.4 66.0 L32.5 64.1 L31.9 62.1 L31.4 60.0 L31.0 57.9 L30.8 55.7 L30.8 53.5 L30.9 51.2 L31.2 49.0 L31.5 46.7 L32.1 44.5 L32.7 42.4 L33.5 40.3 L34.4 38.3 L35.3 36.4 L36.4 34.7 L37.5 33.0 L38.8 31.5 L40.0 30.1 L41.4 28.9 L42.7 27.9 L44.1 27.0 L45.6 26.3 L47.0 25.8 L48.5 25.6Z"/></g></svg>
         <div class="brand-text"><h1>Ship Odditor</h1><p class="subtitle">Egg Inc. Mission Drop Calculator</p></div>
       </div>
       <div class="theme-wrap">
@@ -880,14 +892,20 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
     </ul>
   </section>
 
-  <footer class="site-foot" aria-label="About Ship Odditor">
-    <p class="foot-lead"><b>Ship Odditor</b> __APP_VERSION__ · an open-source project by <a href="https://nich.codes/" target="_blank" rel="noopener">NichCodes</a> · <a href="https://github.com/NichCodes/ship-odditor" target="_blank" rel="noopener">Source on GitHub</a></p>
+  <!-- The name, and a badge (GitHub's mark and the version, linking to the code) like a README's; a byline; the
+       sources; then what this is. Like Acta Imperii's footer, in this app's own plain style. -->
+  <footer class="site-foot" aria-labelledby="foot-h">
+    <div class="foot-top">
+      <h2 class="foot-brand" id="foot-h"><svg class="foot-mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-eggs"/></svg>Ship Odditor</h2>
+      <a class="gh-ver" href="https://github.com/NichCodes/ship-odditor" target="_blank" rel="noopener" aria-label="Version __APP_VERSION__, source on GitHub (opens in a new tab)" title="Source on GitHub"><span class="gh-ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></span><span class="gh-v">__APP_VERSION__</span></a>
+    </div>
+    <p class="foot-meta"><span>By <a href="https://nich.codes/" target="_blank" rel="noopener">NichCodes</a></span><span>Drop data updated <span id="data-date"></span></span></p>
     <dl class="credits">
-      <dt>Drop counts</dt><dd>Menno's <a href="https://wasmegg-carpet.netlify.app/rockets-tracker/" target="_blank" rel="noopener">drop data tool</a>, as published by the <a href="https://wasmegg-carpet.netlify.app/artifact-explorer/" target="_blank" rel="noopener">wasmegg-carpet artifact explorer</a></dd>
-      <dt>Game data</dt><dd>Mission parameters, item data, and images from <a href="https://github.com/carpetsage/egg" target="_blank" rel="noopener">carpetsage/egg</a> and <a href="https://github.com/carpetsage/eggincassets" target="_blank" rel="noopener">carpetsage/eggincassets</a></dd>
-      <dt>Icons and fonts</dt><dd><a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC License); Chakra Petch and Atkinson Hyperlegible (SIL Open Font License)</dd>
+      <div><dt>Drop counts</dt><dd>Menno's <a href="https://wasmegg-carpet.netlify.app/rockets-tracker/" target="_blank" rel="noopener">drop data tool</a>, as published by the <a href="https://wasmegg-carpet.netlify.app/artifact-explorer/" target="_blank" rel="noopener">wasmegg-carpet artifact explorer</a></dd></div>
+      <div><dt>Game data</dt><dd>Mission parameters, item data, and images from <a href="https://github.com/carpetsage/egg" target="_blank" rel="noopener">carpetsage/egg</a> and <a href="https://github.com/carpetsage/eggincassets" target="_blank" rel="noopener">carpetsage/eggincassets</a></dd></div>
+      <div><dt>Icons and fonts</dt><dd><a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC License); Chakra Petch and Atkinson Hyperlegible (SIL Open Font License)</dd></div>
     </dl>
-    <p class="foot-meta">Drop data updated <span id="data-date"></span> · Not affiliated with Auxbrain.</p>
+    <p class="foot-note">An unofficial, open-source fan project. Not affiliated with Auxbrain.</p>
   </footer>
   <div class="update-note" id="update-note" role="status" hidden></div>
 </div>

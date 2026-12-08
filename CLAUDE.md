@@ -463,10 +463,14 @@ Otherwise, and with reduced motion, it fades.
   `.hsw`); the label's own click is stopped and the switch's click goes on to the control, which acts once. Disabled
   controls hide theirs. Markup rebuilt from templates (Relaunch, the star buttons, dropdown options) includes `HSW`.
   Sliders don't tap.
-- **Nerd Stuff** (was "How to read this") at the bottom, then the footer, a card like Nerd Stuff in small text (owner,
-  Dec 2026): the name and version with the credit and GitHub link; the sources as labeled rows (`dl.credits`: Drop
-  counts, Game data, Icons and fonts; side by side where there's room, stacked under 560px); then the data date
-  (`#data-date`, filled at runtime) and "Not affiliated with Auxbrain".
+- **Nerd Stuff** (was "How to read this") at the bottom, then the footer, a card like Nerd Stuff in small text, laid
+  out like Acta Imperii's (owner, Dec 2026): the app's eggs (`<use href="#logo-eggs">`, the header logo's group; the
+  haul picture reads `.logo path`, so don't add another `.logo`) and the name on the left, and on the right a README-style
+  badge, GitHub's mark then the version (`.gh-ver`), linking to the repo; a byline in small capitals ("By NichCodes",
+  then the data date, `#data-date`, filled at runtime); the sources as labeled columns (`dl.credits`: Drop counts, Game
+  data, Icons and fonts; stacked where narrow); then "An unofficial, open-source fan project. Not affiliated with
+  Auxbrain." Link underlines in the footer and Nerd Stuff sit under the descenders (`text-underline-position: under`):
+  Safari drew them through the g's and p's of the addresses.
 - **Text style.** Oxford comma in user-facing lists. Words inside running text match it in case, size, and
   weight; only bold figures differ (`--fs-inline`). Text that sits with an icon (ship/item mentions, the
   "target" word, install chips, "Installed to your device.") is marked by the icon alone, not uppercase or
