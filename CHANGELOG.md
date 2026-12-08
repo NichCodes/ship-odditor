@@ -2,6 +2,21 @@
 
 All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are UTC.
 
+## 1.5.1 (2026-12-08)
+
+- The page no longer jumps while it loads: the mission card keeps its size until the drop data arrives, and the install
+  panel no longer appears late and pushes everything down.
+- Dragging Zero-G, FTL, or Odds with the tables or the simulator on screen is about twice as smooth on phones.
+- A relaunch keeps the tiles that come back, so their icons don't reload and their shine carries on, and changing a
+  filter leaves the simulator as it is.
+- Picking a target downloads less: targeted drop data comes one mission length at a time (the largest download is
+  100 KB, down from 212 KB).
+- The drop data starts downloading sooner, and a chosen light or dark theme shows from the first moment instead of
+  flashing.
+- Less work for Safari on every tap and relaunch, and the simulator's shine is lighter on the graphics chip, with the
+  same look.
+- Fixed: a tier with no rows didn't update its "target in" line when a slider moved.
+
 ## 1.5.0 (2026-12-07)
 
 - Renamed to **Ship Odditor**.
