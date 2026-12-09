@@ -294,8 +294,17 @@ strip holding a copy of the label row only (`labels`; not the "Any rarity / Comm
 row's height, from `measureBand`); scrolled, it stays under the toolbar (`--pin-top`, the toolbar's height from a
 ResizeObserver) and is clipped where the section ends, which is why `.tier` is `overflow: clip`, not `hidden` (a
 hidden box is a scroll container and would capture the sticking). Not being a scroll container, `.tier` also
-needs `min-width: 0`: as a grid item it would otherwise grow to its table's full width, past the page's margins. The scroll listener copies the table's
-`scrollLeft` to it. CSS sticky keeps it smooth on iOS, where moving it from a scroll handler would lag a frame.
+needs `min-width: 0`: as a grid item it would otherwise grow to its table's full width, past the page's margins. The copy follows the table sideways by a
+transform on its table (`will-change: transform`, its own layer; the copy's box gets `.scrolled` and `.end` from the
+same scroll listener, so its item column's divider and its right fade match the table's), and the opposite on its item label, which can't stick
+in a box that doesn't scroll. Where supported (Chrome, Safari 26), a scroll-driven animation on the table's own scroll
+timeline does it (`.tier { timeline-scope: --tier-x }`, keyframes `pin-x`/`pin-x-back` to `--x-max`, how far the
+tables scroll, set unrounded by `measureWide`), so the browser moves it in the same frame as the rows; elsewhere the
+scroll listener sets the transforms (`SCROLL_TIMELINE`), which runs a frame or more behind threaded scrolling. The
+tables have no sideways rubber band (`overscroll-behavior-x: none`): the copy couldn't follow the stretch. It used to set
+the copy's `scrollLeft`, which repainted the whole page (900 × 9,500 px) on every frame of a sideways scroll, so the
+tables stuttered in every browser (owner, Dec 2026; paint during a swipe went from ~930 to ~55 ms at 4× CPU slowdown). CSS sticky keeps it smooth vertically on iOS,
+where moving it from a scroll handler would lag a frame.
 
 **Motion.** `snapRows`/`flipRows` slide table rows (FLIP) and ease section heights (`FLIP_MS` 300);
 `snapGrid`/`flipGrid` do the same for reward tiles. Only rows on or near the screen are measured, and after a render
@@ -335,8 +344,12 @@ so the share sheet opens while the tap still counts as user activation (Safari i
 or the simulator) fixed for ~1 s after a full render. Skipped while the top of the page is in view; cancelled by
 wheel, touch, or paging keys. `html.holding` turns off browser scroll anchoring during the hold.
 
-**Floating Relaunch.** Both buttons share `.fab`. The copy lives in a sticky dock at the end of the simulator
-(as tall as the button, so at the section end it sits below the list). It comes out once the real button is 24px under
+**Floating Share and Relaunch.** The simulator's two buttons are a pair (`.acts`: `#share-haul` and `#reroll`, both
+`.act` pills of one height and type size, Relaunch filled `.fab`, Share/Save picture outlined; owner, Dec 2026: a
+square button beside a pill, with only Relaunch floating away, looked unrelated). On phones and narrow windows (≤ 820px)
+they share the full width, stacking where both don't fit (320px with "Save picture"). The pair floats as one: its copy
+(`#acts-float`, same size and place, so a flight is a straight move) lives in a sticky dock at the end of the simulator
+(as tall as the buttons, so at the section end it sits below the list). It comes out once the real pair is 24px under
 the toolbar and goes back as soon as any of the button would show again (`dock._want`; the gap, where the button can't
 be seen either way, stops a slow scroll near the edge bouncing it, and the two never show at once). When the switch
 happens at the button, one button moves: out, the copy flies from where the real button is to the corner; back, the copy
@@ -354,9 +367,11 @@ Otherwise, and with reduced motion, it fades.
   (`setActive`); the list is built only when it opens. Icons are preloaded in idle time
   (`preloadIcons`).
 - Item tooltips (`tipHtml`, owner, Dec 2026) have one shape for every kind: icon, name (the rarity first when it's
-  about one), "Tier N kind · quality Q" (stones add "works when set in an artifact"; the effect is in the table, not
-  repeated here), a table of rarity, effect, slots (artifacts), and chance (fragments and ingredients get one row saying
-  what they're for), and one line: "Chance of at least one per 8★ extended launch", plus the target. The marked row is
+  about one), two small tags, "Tier N kind" (tinted in the rarity colour of the same rank: tier 1 grey, 2 blue, 3 purple,
+  4 orange) and "Quality 5.30" (two decimals; quieter: outlined only, regular weight, slate teal `--tag-q`; owner, Dec 2026, who also dropped stones' "works when set in an artifact"), then
+  a table of rarity, effect, slots (artifacts), and chance (fragments and ingredients get
+  one row saying what they're for), and one line: "Chance of at least one per 8★ extended [ship icon] launch", plus the
+  target. The marked row is
   the tile's or list row's rarity, or the table's in a single-rarity view.
 - `wireTooltip`: one tooltip for `[data-id]` (items), `[data-tip]` (text: column headers, research labels,
   mission card labels, target badge, Target label) and `[data-tipk]` (computed: the odds column). Wired on the
@@ -382,7 +397,14 @@ Otherwise, and with reduced motion, it fades.
   full-width box with a plain background spans the top edge. The sticky toolbar stops short of the sides, and
   `body::before` is 0 tall in a Safari tab, so `.edge-strip` is that box (as in Acta Imperii): `var(--bg)` clipped to
   text it doesn't have, so it paints nothing. Safari doesn't always look again after a layer covered the screen (a view
-  transition, the drawer's backdrop); `edgeRetint()` takes the strip out for two frames to make it.
+  transition, the drawer's backdrop); `edgeRetint()` takes the strip out for two frames to make it. The same goes for
+  the bottom bar: when the system switched between light and dark (theme on Auto), Safari kept painting the space under
+  its collapsed bar in the old page colour, a solid white band in dark mode (owner, Dec 2026; iOS 27 Simulator), so a
+  system theme change calls `edgeRetint()` too. **Nothing sticky may sit low on the screen on phones:** Safari on iOS
+  27.2 took the sticky toolbar, while it was still mid-page below the mission card, for a bar at the foot of the screen
+  and painted a solid band of its white under the address bar as soon as you scrolled (owner, Dec 2026; reproduced in
+  the iOS 27.2 Simulator, not in 27.0; gone with the toolbar unstuck). That's one reason the compact toolbar isn't sticky
+  until it folds at the top.
 - Theme: Auto / Light / Dark cycle with Lucide icons and a 2.5 s flash label. Colours are tokens with the
   `prefers-color-scheme` + `[data-theme]` pattern; every colour is defined on `:root` and in both dark blocks.
 - `.dots`: a row of values with "·" between those that share a line: each item has a `--dot` (1.3em) gap on its
@@ -445,8 +467,16 @@ Otherwise, and with reduced motion, it fades.
   fit macOS but failed CI, Dec 2026; wraps below 1280); row 2 Stars, Items, Rarity. Kept compact
   for vertical space: the Length button shows only the length, slider tracks are 68 px (72 until Dec 2026, when the
   row no longer fit), the page is at most 1280 px wide. On phones
-  and short landscape screens (same breakpoint as the icon-only tables), everything folds behind one summary
-  button showing every setting as a pill (`tbPill`; ship, length, target, stars, items, rarity when filtered,
+  and short landscape screens (same breakpoint as the icon-only tables, `COMPACT` in the script), the settings start
+  open in the page, a card like the others (not sticky, no edge), and fold into one summary bar stuck to the top once
+  the card has gone up under where the bar sticks (`.folded`, set by `paintBar`; owner, Dec 2026: the folded bar
+  mid-page was small, didn't read as settings, and showed the toolbar's edge line before it stuck). While folded, a
+  bottom margin (exact, from `getBoundingClientRect`: rounded heights moved the page a pixel) makes up the card's
+  height, so neither fold nor unfold moves the page; the card unfolds as soon as any of it would show, and folding closes
+  an open list or drawer. `--pin-top` is the folded bar's height even while the card is open (`FOLDED_H`, 63, until
+  measured), and `barBottom()` gives how far down the stuck toolbar reaches for `goView`. The bar is a control: the
+  settings' sliders icon (Lucide "sliders-horizontal") in an accent chip, the pills, and the arrow in a round button
+  (`.tb-ico`, `.tb-chev`, 46px tall, 12px corners like the cards). The summary bar shows every setting as a pill (`tbPill`; ship, length, target, stars, items, rarity when filtered,
   Zero-G, FTL, odds), on one line, never wrapping (owner, Dec 2026): full labels where the row has room, and where it
   doesn't, `fitPills` shortens them one at a time (`.s`: research first, then odds, items, the event, rarity, length,
   target, and the ship last) until it fits; pills with an icon show only the icon, the rest a short label. Anything
@@ -488,11 +518,12 @@ Otherwise, and with reduced motion, it fades.
   same groups in the list. Each group has its own wrapper (`.rg-sec`, `.rl-sec`) so its header sticks under the toolbar
   while you scroll through it and leaves with it; the dark box is `overflow: clip` plus `min-width: 0` for the same
   reasons as `.tier`. The list is one `<ul>` per group. Sort Tier or Rarity; "N items · N “missions” launched"
-  (count hidden until the second launch); the Relaunch button shows the ship's icon and floats when scrolled past.
+  (count hidden until the second launch); the Relaunch button shows the ship's icon, and it and Share float together
+  when scrolled past.
 - **Share links** (owner, Nov 2026): carry every setting (research, odds, and event included), as short as possible
   (the 12-character code), and never stay in the address bar: a link is applied, saved, and cleared.
 - **Share buttons.** A round button on the mission card's top right (link icon on desktops, share icon on phones);
-  "Share" / "Save picture" beside Relaunch for the haul picture.
+  "Share" / "Save picture" beside Relaunch for the haul picture, a matching pill (see "Floating Share and Relaunch").
 - **Vibration** (owner, Nov 2026): one short buzz when a relaunch brings any legendary, not one per legendary.
 - **Haptic taps** (owner, Dec 2026): every setting (toolbar buttons and dropdowns, their options, the stepper, the ×,
   the summary button), Sort, the theme button, and Relaunch tap. Android: `navigator.vibrate(5)`, at most every 30 ms

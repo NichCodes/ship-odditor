@@ -23,11 +23,20 @@ All notable changes to Ship Odditor (called Ship Odditer until 1.5.0). Dates are
 - Under the mission card, the three mission lengths side by side: the minimum time to your next star and to the top
   star (a launch counts as it takes off), and how often each brings a legendary, an epic, and your target. A green check
   marks the best of each row, and a tap on a length picks it.
-- Item tooltips share one compact layout for artifacts, stones, fragments, and ingredients, and every tooltip sits
-  closer to the pointer.
+- Item tooltips share one compact layout for artifacts, stones, fragments, and ingredients, with the tier (in its rarity's
+  color) and quality as small tags and the ship's icon in the chance line, and every tooltip sits closer to the pointer.
 - The installed app updates itself more reliably: it checks at every launch and whenever it comes back to the screen,
   and tries again when a check or download fails, instead of waiting until it's restarted.
 - Fixed: a thin strip of the page showed between the toolbar and the headers stuck under it.
+- Fixed: scrolling a table sideways stuttered, and the column labels pinned above it could lag or come apart at the
+  ends. They now move with the table, divider included.
+- Fixed on iPhone: a solid band under Safari's address bar as you scrolled, or after the phone switched between light
+  and dark mode.
+- On phones, the settings now start open in the page, as a card, and fold into a bar stuck to the top once you scroll
+  past them, unfolding where they were on the way back. The bar has a settings icon and an arrow button, so it reads as
+  something to tap.
+- The simulator's Share (or Save picture) and Relaunch buttons now match, share the full width on phones, and float
+  together once you scroll past them.
 
 ## 1.5.1 (2026-12-08)
 

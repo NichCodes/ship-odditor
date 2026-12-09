@@ -21,6 +21,7 @@
   --bg:#f3f5f8; --surface:#ffffff; --fg:#17202b; --muted:#5b6878; --line:#d8dee6;
   --accent:#2a6fdb; --space:#0f1a2c; --space-fg:#e8eef8;
   --common:#6b7684; --rare:#2f7fd6; --epic:#8a4fd1; --legend:#c98612; --tgt:#299b4f; --ok:#299b4f;
+  --tag-q:#5b7f86;  /* the tooltip's quality tag: a quiet slate teal beside the rarity colours */
   --common-soft:#eef0f3; --rare-soft:#e4eefb; --epic-soft:#f0e8fa; --legend-soft:#fbf1dc;
   --heat0:#eef1f5; --warn:#a15c00; --warn-soft:#fff3df; --bad:#b42318; --bad-soft:#fdecea;
   --sb-thumb:#b9c3cf; --sb-track:#e9edf2; --tb-edge:#b9c3cf; --tb-shadow:rgba(23,32,43,.16); --scrim:rgba(15,20,27,.3);
@@ -40,6 +41,7 @@
   --bg:#0f141b; --surface:#161d27; --fg:#e6ebf2; --muted:#93a0b1; --line:#2a3443;
   --accent:#6ea3ff; --space:#0a1020; --space-fg:#e8eef8;
   --common:#a9b4c2; --rare:#6aaef5; --epic:#b98af0; --legend:#f0b54a; --tgt:#68c77f; --ok:#68c77f;
+  --tag-q:#8fb3b9;
   --common-soft:#1d2530; --rare-soft:#16273d; --epic-soft:#241c36; --legend-soft:#2e2414;
   --heat0:#1c2531; --warn:#f0b54a; --warn-soft:#2e2414; --bad:#f87171; --bad-soft:#3a1c1c;
   --sb-thumb:#3a4657; --sb-track:#121821; --tb-edge:#3a4657; --tb-shadow:rgba(0,0,0,.55); --scrim:rgba(0,0,0,.5); color-scheme:dark } }
@@ -47,6 +49,7 @@
   --bg:#0f141b; --surface:#161d27; --fg:#e6ebf2; --muted:#93a0b1; --line:#2a3443;
   --accent:#6ea3ff; --space:#0a1020; --space-fg:#e8eef8;
   --common:#a9b4c2; --rare:#6aaef5; --epic:#b98af0; --legend:#f0b54a; --tgt:#68c77f; --ok:#68c77f;
+  --tag-q:#8fb3b9;
   --common-soft:#1d2530; --rare-soft:#16273d; --epic-soft:#241c36; --legend-soft:#2e2414;
   --heat0:#1c2531; --warn:#f0b54a; --warn-soft:#2e2414; --bad:#f87171; --bad-soft:#3a1c1c;
   --sb-thumb:#3a4657; --sb-track:#121821; --tb-edge:#3a4657; --tb-shadow:rgba(0,0,0,.55); --scrim:rgba(0,0,0,.5); color-scheme:dark }
@@ -257,8 +260,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .aft.off{opacity:0}
 .linkbtn{font:inherit;font-size:var(--fs-text);background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--fg);padding:5px 12px;cursor:pointer}
 .linkbtn:hover{border-color:var(--accent)}
-.tb-toggle{display:none;align-items:center;gap:8px;width:100%;justify-content:space-between;font:inherit;font-size:var(--fs-text);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
-.tb-toggle > svg{width:16px;height:16px;transition:transform .2s;flex:none}
+/* The folded settings bar reads as a control, not a caption: the settings' sliders icon in an accent chip on the left,
+   the settings as pills, and the arrow in a round button on the right (owner, Dec 2026: the plain strip looked like
+   a label, not something to tap) */
+.tb-toggle{display:none;align-items:center;gap:8px;width:100%;min-height:46px;font:inherit;font-size:var(--fs-text);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;text-align:left}
+.tb-ico,.tb-chev{flex:none;display:grid;place-items:center;width:32px;height:32px}
+.tb-ico{border-radius:8px;color:var(--accent);background:color-mix(in srgb, var(--accent) 14%, transparent)}
+.tb-chev{border-radius:999px;background:color-mix(in srgb, var(--fg) 7%, transparent)}
+.tb-ico svg{width:18px;height:18px} .tb-chev svg{width:16px;height:16px;transition:transform .2s}
+@media (hover:hover){ .tb-toggle:hover{border-color:color-mix(in srgb, var(--accent) 60%, var(--line))} .tb-toggle:hover .tb-chev{background:color-mix(in srgb, var(--accent) 16%, transparent)} }
 /* The folded toolbar shows every setting as a pill (its words are in #tb-summary for screen readers), on one line. They
    show their full labels where the row has room; where it doesn't, fitPills shortens them one at a time (.s, research
    first, the ship last) until it fits: pills with an icon show only the icon, the rest a shorter label. */
@@ -276,7 +286,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tb-pills.short{gap:3px} .short .tb-pill{padding:0 6px}
 .tb-pill.s .pl-l{display:none} .tb-pill.s .pl-s{display:inline}
 .short .tb-pill.s.ico{padding:0 5px}  /* icon only */
-.controls.open:not(.closing) .tb-toggle > svg{transform:rotate(180deg)}
+.controls.open:not(.closing) .tb-chev svg{transform:rotate(180deg)}
 .tb-done,.tb-scrim{display:none}  /* the compact toolbar's drawer only */
 /* Touch devices: bigger targets, no tap flash, no double-tap zoom delay */
 button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -295,16 +305,25 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
 @media (max-width:820px), (max-height:520px){
   .tb-toggle{display:flex}
   .controls{padding-block:8px;gap:8px}
-  .controls:not(.open) .tb-mission{display:none}
+  /* At rest the settings sit open in the page, a card like the others, neither sticky nor edged; once scrolled past,
+     they fold into the summary bar stuck to the top, and unfold where they were on the way back (.folded, set by
+     paintBar with a bottom margin that keeps the page below in place; owner, Dec 2026). Not sticky until folded:
+     Safari on iOS 27.2 took the sticky bar, low on the screen, for a bar at its foot and painted a solid band of its
+     colour under the address bar. */
+  .controls:not(.folded){position:relative;top:auto;padding:0;border-bottom:0;background:none;box-shadow:none}
+  .controls:not(.folded) .tb-toggle,.controls:not(.folded) .tb-done{display:none}
+  .controls:not(.folded) .tb-mission{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .controls.folded:not(.open) .tb-mission{display:none}
+  .controls.folded{animation:bar-in .18s ease-out}
   .tb-table{display:none}
   /* Open, the settings hang from the summary button as one card: a drawer, divided from its handle by a dashed line. It
      lies over the page (which stays where it is) on a dimmed backdrop; a tap on the backdrop, Done, Escape, or the
      button closes it. Where the screen is too short for all of it, it scrolls; not while a list is open, which would be
      clipped. */
   .controls.open{gap:0}
-  .controls.open .tb-toggle{border-radius:8px 8px 0 0;border-bottom:1px dashed var(--line)}
+  .controls.open .tb-toggle{border-radius:12px 12px 0 0;border-bottom:1px dashed var(--line)}
   .controls.open .tb-mission{position:absolute;top:calc(100% - 8px);left:0;right:0;z-index:1;
-    background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:10px 10px 12px;
+    background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:10px 10px 12px;
     box-shadow:0 18px 32px -12px rgba(0,0,0,.45);animation:drawer-in .18s ease-out;
     max-height:calc(100vh - env(safe-area-inset-top, 0px) - var(--pin-top, 0px) - 8px);max-height:calc(100dvh - env(safe-area-inset-top, 0px) - var(--pin-top, 0px) - 8px);
     overflow-y:auto;overscroll-behavior:contain}
@@ -433,6 +452,9 @@ button:disabled .hsw{display:none}  /* a disabled control neither ticks nor acts
 /* A value's note, e.g. "(1.2 years)", is ordinary text again */
 .summary b .aft,.card-foot b .aft{font-size:calc(1em / var(--inline-k));font-weight:400}
 .scroll{overflow-x:auto;overflow-y:hidden}  /* sideways only: a scroll box would otherwise scroll a pixel or two up and down too */
+/* No rubber band at the ends: the copy of the labels above can't follow the table's stretch, so the two came apart
+   (owner, Dec 2026). It also stops a sideways swipe at the end from going back a page. */
+.tier > .scroll{overscroll-behavior-x:none}
 /* Pinned column labels. A table's scroll box can't stick its header to the page (it would stick inside the box), so a
    copy of the label row rides in a zero-height sticky strip just above the table. Lowered past the "Any rarity /
    Common…" band (not copied; its colours carry it), it sits exactly over the real row, then stays under the toolbar
@@ -441,6 +463,21 @@ button:disabled .hsw{display:none}  /* a disabled control neither ticks nor acts
 .pin{position:sticky;top:calc(env(safe-area-inset-top, 0px) + var(--pin-top, 0px) - var(--band-off, 0px));height:0;z-index:2}
 .tier:has(thead tr.band) .pin{--band-off:var(--band, 0px)}
 .pin > .scroll{overflow:hidden;transform:translateY(var(--band-off, 0px))}
+.pin > .scroll > table,.pin th:first-child{will-change:transform}
+/* The copy follows the table sideways by a transform, and its item label moves back by as much (it can't stick in a
+   box that doesn't scroll). Where the browser can, a scroll-driven animation does it, on the table's own scroll
+   timeline: the browser moves the copy in the same frame as the rows, where a scroll handler (the fallback, in the
+   scroll listener) runs a frame or more behind them in Safari and Chrome, whose scrolling has its own thread. --x-max is
+   how far the tables scroll (they share one column plan), from measureWide. Scrolling the copy instead (setting its
+   scrollLeft) repainted the whole page on every frame (owner, Dec 2026). */
+@supports (animation-timeline: scroll()) {
+  .tier{timeline-scope:--tier-x}
+  .tier > .scroll{scroll-timeline:--tier-x x}
+  .pin > .scroll > table{animation:pin-x linear both;animation-timeline:--tier-x}
+  .pin th:first-child{animation:pin-x-back linear both;animation-timeline:--tier-x}
+}
+@keyframes pin-x{from{transform:none}to{transform:translateX(calc(-1px * var(--x-max, 0)))}}
+@keyframes pin-x-back{from{transform:none}to{transform:translateX(calc(1px * var(--x-max, 0)))}}
 /* "More to the right": a fade pinned to the table's right edge (sticky inside the scroll box), while it has more */
 .tier .scroll{display:flex}
 .tier .scroll > .more{position:sticky;right:0;z-index:2;flex:none;width:24px;margin-left:-24px;pointer-events:none;opacity:0;transition:opacity .15s ease;
@@ -536,7 +573,14 @@ tbody tr[data-id] .item:focus-visible{outline:2px solid var(--accent);outline-of
 .tip-title{font-family:var(--font-display);font-size:var(--fs-h3);font-weight:500;display:block;line-height:1.2}
 .tip-title .tt-r{font-weight:700}
 .tip-title .tgt-mark{vertical-align:-.12em;margin-left:5px}
-.tip-sub{display:block;color:var(--muted);font-size:var(--fs-small)}
+.tip-sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin-top:4px;color:var(--muted);font-size:var(--fs-small)}
+/* The item's tier and kind, and its quality, as small tags (owner, Dec 2026). The tier's is tinted in the rarity colour
+   of the same rank (tier 1 grey, 2 blue, 3 purple, 4 orange); quality's is quieter, outlined only, in a slate teal */
+.ttag{--c:var(--common);padding:0 7px;border-radius:999px;font-weight:700;line-height:1.55;white-space:nowrap;color:var(--c);
+  background:color-mix(in srgb, var(--c) 13%, var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent)}
+.ttag-t2{--c:var(--rare)} .ttag-t3{--c:var(--epic)} .ttag-t4{--c:var(--legend)}
+.ttag-q{--c:var(--tag-q);background:none;font-weight:400;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent)}
+.tip .none .ship-ico{height:1.2em;max-width:1.6em;vertical-align:-.28em;margin:0 .25em 0 0}
 .tip table{width:100%;font-size:var(--fs-small)}
 .tip th,.tip td{padding:3px 6px;border-bottom:1px solid var(--line);white-space:normal;text-align:left}
 .tip th:nth-child(n+3),.tip td:nth-child(n+3){text-align:right}
@@ -563,11 +607,15 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 .reward{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
 .reward-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 20px}
 .reward-sub{margin:4px 0 0;color:var(--muted);font-size:var(--fs-text);max-width:72ch}
-.reroll-box{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:flex-end;gap:10px}  /* stretch: Share and Relaunch the same height */
-#reroll{box-shadow:0 0 0 3px var(--surface),0 6px 16px rgba(0,0,0,.22)}  /* in the card: its ring is the card's color (the floating copy's is the page's) */
-/* Share the haul as a picture (or save it, where there's no share sheet) */
-.haul-btn{display:inline-flex;align-items:center;gap:6px}
-.haul-btn svg{width:16px;height:16px;flex:none}
+/* Share (or Save picture) and Relaunch: a pair of pills of one height and type size, Relaunch filled in the accent and
+   the picture outlined, together in the card and floating together once scrolled past (owner, Dec 2026: a square
+   button beside a pill, with only Relaunch floating away, looked like two unrelated things). On phones they share the
+   full width. */
+.acts{position:relative;display:flex;align-items:stretch;justify-content:flex-end;gap:10px}  /* relative: z-index while flying home */
+.act{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 18px 8px 13px;border-radius:999px;
+  font-size:var(--fs-body);font-weight:700;white-space:nowrap}
+.reward-head .act{box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.haul-btn svg{width:18px;height:18px;flex:none}
 .haul-btn[aria-busy="true"]{opacity:.6;cursor:progress}
 .launch-count{color:var(--muted);font-variant-numeric:tabular-nums;opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
 .launch-count.show{opacity:1;visibility:visible;transition:opacity .3s ease}
@@ -605,22 +653,27 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 /* Tier pill, coloured by the rarity of that row's copies */
 .tpill{flex:none;display:inline-grid;place-items:center;min-width:2.5em;padding:0 6px;border-radius:999px;font-size:var(--fs-micro);font-weight:700;line-height:1.6;color:var(--surface);font-variant-numeric:tabular-nums}
 .tr0{background:var(--common)} .tr1{background:var(--rare)} .tr2{background:var(--epic)} .tr3{background:var(--legend)}
-#reroll,.float-reroll{display:inline-flex;align-items:center;gap:7px}
-#reroll .ship-ico,.float-reroll .ship-ico{margin:0;height:22px;max-width:30px;vertical-align:middle}
-/* Floating copy of Relaunch: a sticky strip at the end of the reward section, as tall as the button, so where
-   the section ends the button sits below the list, not over it */
-.float-dock{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom, 0px));height:46px;margin-top:4px;z-index:6;pointer-events:none}
-/* Relaunch, in the page and floating: a filled accent pill with a ring in the page colour, so the floating
-   copy reads clearly over whatever scrolls beneath it */
-.fab{background:var(--accent);color:var(--surface);border-color:transparent;font-weight:700;font-size:var(--fs-body);padding:9px 18px 9px 12px;
-  border-radius:999px;box-shadow:0 0 0 3px var(--bg),0 10px 28px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.2)}
+.act .ship-ico{margin:0;height:22px;max-width:30px;vertical-align:middle}
+/* Floating copy of the pair: a sticky strip at the end of the reward section, as tall as the buttons, so where
+   the section ends the buttons sit below the list, not over it */
+.float-dock{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom, 0px));height:42px;margin-top:4px;z-index:6;pointer-events:none}
+.fab{background:var(--accent);color:var(--surface);border-color:transparent}
 .fab:hover{border-color:transparent;background:color-mix(in srgb, var(--accent) 86%, var(--fg))}
 .fab .ship-ico{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
-.float-reroll{position:absolute;right:0;bottom:0;pointer-events:auto;
+/* Floating, each has a ring in the page colour and a deep shadow, so it reads clearly over whatever scrolls beneath */
+.float-acts .act{box-shadow:0 0 0 3px var(--bg),0 10px 28px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.2)}
+.float-acts{position:absolute;right:0;bottom:0;pointer-events:auto;
   opacity:0;visibility:hidden;transform:translateY(12px) scale(.94);transition:opacity .25s ease,transform .25s ease,visibility 0s .25s}
-.float-dock.show .float-reroll{opacity:1;visibility:visible;transform:none;transition:opacity .25s ease,transform .25s ease}
+.float-dock.show .float-acts{opacity:1;visibility:visible;transform:none;transition:opacity .25s ease,transform .25s ease}
 /* While flying between the page and the corner, the copy is fully shown and moved only by its animation */
-.float-dock .float-reroll.fly{opacity:1;visibility:visible;transition:none}  /* beats the show/hide transitions */
+.float-dock .float-acts.fly{opacity:1;visibility:visible;transition:none}  /* beats the show/hide transitions */
+/* Phones and narrow windows: the pair takes the full width, under the heading, in the card and floating */
+@media (max-width:820px){
+  .reward-head > .acts{flex:1 1 100%}
+  .acts{flex-wrap:wrap}  /* halves where both fit; stacked, each the full width, where they don't (320px with Save picture) */
+  .acts > .act{flex:1 1 0}
+  .float-acts{left:0}
+}
 /* A brief note at the bottom left: after the page reloaded into a new version, and when the app is installed */
 .update-note{position:fixed;left:max(16px, env(safe-area-inset-left, 0px));bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:20;
   background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:var(--fs-text);
@@ -699,13 +752,14 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 /* Pause the shine when nobody can see it, and while a slider is being dragged */
 .still .ray,.still .core,.dragging .reward .ray,.dragging .reward .core{animation-play-state:paused}
 @keyframes drawer-in{from{opacity:0;transform:translateY(-6px)}}
+@keyframes bar-in{from{opacity:0;transform:translateY(-8px)}}
 @keyframes drawer-out{to{opacity:0;transform:translateY(-6px)}}
 @keyframes scrim-in{from{opacity:0}} @keyframes scrim-out{to{opacity:0}}
 @keyframes afx-pulse{0%,100%{opacity:.45}50%{opacity:1}}
 
 /* Phones: smaller display headings only; text sizes stay the same at every width */
 @media (max-width:520px){:root{--fs-h1:1.5rem;--fs-hero:1.25rem}.wrap{padding-top:18px}.logo{width:2.75rem;height:2.75rem}.brand{gap:10px}.subtitle{font-size:var(--fs-text)}.hero img{width:72px;height:72px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.tb-mission,.tb-scrim{animation:none!important}.rw .ray,.rw .core{animation:none}.rw .core{opacity:.8}.rw .ra{opacity:.7}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.tb-mission,.tb-scrim,.controls{animation:none!important}.rw .ray,.rw .core{animation:none}.rw .core{opacity:.8}.rw .ra{opacity:.7}}
 </style>
 
 <script>
@@ -857,8 +911,10 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
   <div class="controls" id="controls" role="region" aria-label="Mission settings">
     <button type="button" class="tb-toggle" id="tb-toggle" aria-expanded="false" aria-controls="tb-mission">
       <span class="sr-only" id="tb-summary">Mission settings</span>
+      <!-- Lucide "sliders-horizontal" (ISC) -->
+      <span class="tb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></span>
       <span class="tb-pills" id="tb-pills" aria-hidden="true"></span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <span class="tb-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
     </button>
     <div class="tb-row tb-mission" id="tb-mission" role="group" aria-label="Mission">
       <div class="group" id="ship-group"><span class="label" id="ship-label">Ship</span>
@@ -955,9 +1011,9 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
         <h2 id="h-reward">Mission Reward Simulator</h2>
         <p class="reward-sub" id="reward-sub">One simulated return for the selected ship, length, and star level.</p>
       </div>
-      <div class="reroll-box">
-        <button type="button" class="linkbtn haul-btn" id="share-haul" hidden></button>
-        <button type="button" class="linkbtn fab" id="reroll">Relaunch</button>
+      <div class="acts" id="acts">
+        <button type="button" class="linkbtn act haul-btn" id="share-haul" hidden></button>
+        <button type="button" class="linkbtn act fab" id="reroll">Relaunch</button>
       </div>
     </div>
     <div class="reward-stats" id="reward-stats"><span id="reward-n"></span><span class="launch-count" id="launch-count" aria-live="polite">&nbsp;</span></div>
@@ -972,7 +1028,10 @@ try { const t = localStorage.getItem("mission-odds-theme"); if (t === "light" ||
       </div>
     </div>
     <div class="reward-list" id="reward-list" role="group" aria-label="Items received"></div>
-    <div class="float-dock" id="float-dock" aria-hidden="true"><button type="button" class="linkbtn fab float-reroll" id="reroll-float" tabindex="-1">Relaunch</button></div>
+    <div class="float-dock" id="float-dock" aria-hidden="true"><div class="acts float-acts" id="acts-float">
+      <button type="button" class="linkbtn act haul-btn" id="share-haul-float" tabindex="-1" hidden></button>
+      <button type="button" class="linkbtn act fab" id="reroll-float" tabindex="-1">Relaunch</button>
+    </div></div>
   </section>
   </div>
 
@@ -1086,7 +1145,7 @@ function consumeLink(){
 function goView(view){
   if (view !== "sim") return;
   afterTables(() => {
-    const bar = $("controls"), top = bar.offsetHeight + (parseFloat(getComputedStyle(bar).top) || 0) + 12;
+    const top = barBottom() + 12;
     scrollBy(0, document.querySelector(".reward").getBoundingClientRect().top - top);
     holdView({ key: "reward", top });
   });
@@ -1095,6 +1154,15 @@ addEventListener("hashchange", () => { if (DATA) { const view = consumeLink(); r
 
 let DATA = null;
 const $ = id => document.getElementById(id);
+// Scroll-driven animations (the pinned label rows follow their tables with one)
+const SCROLL_TIMELINE = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()"));
+// Phones and short landscape screens: the compact toolbar (the same breakpoint as the CSS). FOLDED_H: the folded bar's
+// height until it has been measured (46px button, 8px padding above and below, 1px edge).
+const COMPACT = matchMedia("(max-width:820px), (max-height:520px)"), FOLDED_H = 63;
+// The top safe-area inset (body::before is that tall)
+const safeTop = () => parseFloat(getComputedStyle(document.body, "::before").height) || 0;
+// How far down the toolbar reaches once stuck: on phones the folded bar's, even while the settings sit open in the page
+const barBottom = () => safeTop() + (parseFloat(document.documentElement.style.getPropertyValue("--pin-top")) || $("controls").offsetHeight);
 const icon = f => `icons/${f}`;
 
 /* Haptics: a light tap for every setting and for Relaunch. Android vibrates (5 ms, at most every 30 ms). iOS has no web
@@ -1524,9 +1592,11 @@ function tipHtml(id, hl){
   const body = `<table><thead><tr><th>Rarity</th><th>Effect</th>${showSlots ? "<th>Slots</th>" : ""}<th>Chance</th></tr></thead><tbody>${
     rows.map(([r, eff, slots]) => `<tr class="${r === hl ? "hl h" + r : ""}"><td class="${RAR_CLASS[r]}">${RARITIES[r]}</td><td>${eff}</td>${showSlots ? `<td>${slots || 0}</td>` : ""}<td>${chance(r)}</td></tr>`).join("")
   }</tbody></table>`;
-  const per = `Chance of at least one per ${starTxt(state.star)} ${mission().label.toLowerCase()} launch${curTgt ? `, targeting ${DATA.targets[curTgt].n}` : ""}`;
+  const sh = ship();
+  const per = `Chance of at least one per ${starTxt(state.star)} ${mission().label.toLowerCase()} <img class="ship-ico" src="${icon(sh.icon)}" alt="${sh.name}">launch${curTgt ? `, targeting ${DATA.targets[curTgt].n}` : ""}`;
   const title = (hl ? `<span class="tt-r ${RAR_CLASS[hl]}">${RARITIES[hl]}</span> ` : "") + it.n + (isTgt(id) ? TGT_MARK : "");
-  const sub = `Tier ${it.t} ${kind} · quality ${it.q}${it.c === "stone" && !frag ? " · works when set in an artifact" : ""}`;
+  // What it is, as tags under the name (owner, Dec 2026)
+  const sub = `<span class="ttag ttag-t${it.t}">Tier ${it.t} ${kind}</span><span class="ttag ttag-q">Quality ${(+it.q).toFixed(2)}</span>`;
   return `<div class="tip-head">${tileHtml(it.i, hl || 0)}<div><span class="tip-title">${title}</span><span class="tip-sub">${sub}</span></div></div>${body}<div class="none">${per}</div>`;
 }
 function wireTooltip(){
@@ -1763,12 +1833,13 @@ function wire(){
   $("share-link").setAttribute("aria-label", sheet ? "Share this mission" : "Copy a link to this mission");
   $("share-link").title = sheet ? "Share this mission" : "Copy a link to this mission";
   $("share-link").addEventListener("click", shareLink);
-  const haul = $("share-haul");
-  haul.innerHTML = sheet ? `${SHARE_SVG}Share` : `${SAVE_SVG}Save picture`;
-  haul.setAttribute("aria-label", sheet ? "Share this haul as a picture" : "Save this haul as a picture");
-  haul.addEventListener("click", shareHaul);
-  // Start drawing as the finger or pointer arrives, so the share sheet opens while the tap still counts
-  for (const ev of ["pointerdown", "pointerenter", "focus"]) haul.addEventListener(ev, () => { if (reward) haulPicture().catch(() => {}); });
+  for (const haul of [$("share-haul"), $("share-haul-float")]) {  // in the card and its floating copy
+    haul.innerHTML = sheet ? `${SHARE_SVG}Share` : `${SAVE_SVG}Save picture`;
+    haul.setAttribute("aria-label", sheet ? "Share this haul as a picture" : "Save this haul as a picture");
+    haul.addEventListener("click", shareHaul);
+    // Start drawing as the finger or pointer arrives, so the share sheet opens while the tap still counts
+    for (const ev of ["pointerdown", "pointerenter", "focus"]) haul.addEventListener(ev, () => { if (reward) haulPicture().catch(() => {}); });
+  }
   // Tables scrolled sideways show a divider beside the pinned item column, and carry their pinned label row along
   // (scroll doesn't bubble, so capture it)
   $("tiers").addEventListener("scroll", e => {
@@ -1776,26 +1847,59 @@ function wire(){
     const end = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1;
     sc.classList.toggle("scrolled", sc.scrollLeft > 0); sc.classList.toggle("end", end);
     const pin = sc.previousElementSibling;
-    if (pin && pin.classList.contains("pin")) { pin.firstElementChild.scrollLeft = sc.scrollLeft; pin.firstElementChild.classList.toggle("end", end); }
+    // Moved, not scrolled: scrolling the copy (an overflow:hidden box) repainted the whole page on every frame, and the
+    // sideways scroll stuttered everywhere (owner, Dec 2026). A transform on its own layer moves it without painting;
+    // its item label, which can't stick in a box that doesn't scroll, moves back by as much. A scroll-driven animation
+    // does both where supported (see .pin in the CSS); this is the fallback.
+    if (pin && pin.classList.contains("pin")) {
+      const box = pin.firstElementChild;
+      if (!SCROLL_TIMELINE) { const t = box.firstElementChild, x = sc.scrollLeft; t.style.transform = x ? `translateX(${-x}px)` : ""; t.tHead.rows[0].cells[0].style.transform = x ? `translateX(${x}px)` : ""; }
+      box.classList.toggle("end", end); box.classList.toggle("scrolled", sc.scrollLeft > 0);  // its divider too
+    }
   }, { capture: true, passive: true });
   // Everything that sticks under the toolbar (pinned label rows, the simulator's group headers) sits at its height,
   // whatever it is (it wraps, folds, and opens). That height is often fractional (106.5px on a desktop): offsetHeight
   // rounded it up, which left a half-pixel strip of the page showing between the toolbar and what stuck under it (owner,
   // Dec 2026). So it's the exact height rounded down to a device pixel: never a gap, at most a pixel tucked under the
   // toolbar's bottom edge. Set only when it changes: a custom property on the root makes the browser restyle the page.
+  // On phones that's the folded bar's height: while the settings sit open in the page, nothing sticks under them yet,
+  // and the last folded height (or an estimate) stays.
   let pinTop = "";
   const setPinTop = () => {
-    const dpr = devicePixelRatio || 1, v = Math.floor($("controls").getBoundingClientRect().height * dpr + 1e-3) / dpr + "px";
+    const bar = $("controls");
+    if (COMPACT.matches && !bar.classList.contains("folded")) { if (!pinTop) document.documentElement.style.setProperty("--pin-top", pinTop = FOLDED_H + "px"); return; }
+    const dpr = devicePixelRatio || 1, v = Math.floor(bar.getBoundingClientRect().height * dpr + 1e-3) / dpr + "px";
     if (v !== pinTop) document.documentElement.style.setProperty("--pin-top", pinTop = v);
   };
   new ResizeObserver(setPinTop).observe($("controls"));
   addEventListener("resize", setPinTop);  // a browser zoom changes the device pixel size without resizing the toolbar
   new ResizeObserver(() => { if ($("tiers").clientWidth !== wideW) measureWide(); }).observe($("tiers"));  // turning a phone, resizing
-  // The toolbar is stuck once it reaches its sticky offset (the safe-area inset); checked at most once a frame
-  const bar = $("controls"); let barTop = 0, barRaf = 0;
-  const barOffset = () => { barTop = parseFloat(getComputedStyle(bar).top) || 0; };
-  const paintBar = () => { barRaf = 0; bar.classList.toggle("stuck", scrollY > 0 && bar.getBoundingClientRect().top <= barTop + 0.5); };
-  barOffset(); paintBar();
+  // The toolbar is stuck once it reaches its sticky offset (the safe-area inset); checked at most once a frame. On
+  // phones it's also where the settings fold: open in the page at rest, folded into the summary bar once the card has
+  // gone up under where the bar sticks, open again as soon as any of it would show. While folded, a bottom margin
+  // makes up the difference in height, so the page below never moves; nor does .stick-span's top, so there's no
+  // flicker at the edge. Folding closes an open list or drawer.
+  const bar = $("controls"), span = bar.parentElement; let barTop = 0, barRaf = 0, slotH = 0;
+  const barOffset = () => { barTop = safeTop(); };
+  const fold = want => {
+    if (want === bar.classList.contains("folded")) return;
+    document.dispatchEvent(new PointerEvent("pointerdown"));  // closes an open list (and a tooltip)
+    if (want) {
+      slotH = bar.getBoundingClientRect().height;  // exact: rounded heights moved the page by a pixel
+      bar.classList.add("folded");
+      bar.style.marginBottom = Math.max(0, slotH - bar.getBoundingClientRect().height) + "px";
+    } else {
+      clearTimeout(shutT); bar.classList.remove("open", "closing"); tog.setAttribute("aria-expanded", "false");
+      bar.classList.remove("folded"); bar.style.marginBottom = "";
+    }
+    setPinTop();
+  };
+  const paintBar = () => {
+    barRaf = 0;
+    if (COMPACT.matches) fold(span.getBoundingClientRect().top + (bar.classList.contains("folded") ? slotH : bar.offsetHeight) <= barTop + (parseFloat(pinTop) || FOLDED_H));
+    else fold(false);
+    bar.classList.toggle("stuck", (!COMPACT.matches || bar.classList.contains("folded")) && scrollY > 0 && bar.getBoundingClientRect().top <= barTop + 0.5);
+  };
   addEventListener("scroll", () => { if (!barRaf) barRaf = requestAnimationFrame(paintBar); }, { passive: true });
   addEventListener("resize", () => { barOffset(); paintBar(); }, { passive: true });
   document.fonts.ready.then(() => { measureBand(); fitPills(); });
@@ -1819,6 +1923,7 @@ function wire(){
   $("tb-scrim").addEventListener("click", () => drawer(false));
   // (an open list takes Escape first and stops it)
   document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen() && tog.offsetWidth) drawer(false); });
+  barOffset(); paintBar();
   wireTooltip();
 }
 
@@ -2006,6 +2111,10 @@ function measureWide(){
   const sc = $("tiers").querySelector(":scope > .tier > .scroll");
   wideW = $("tiers").clientWidth;
   $("tiers").classList.toggle("wide", !!sc && sc.scrollWidth > sc.clientWidth + 1);
+  // How far the tables scroll, unrounded, for the pinned labels' scroll-driven animation
+  const max = sc ? Math.max(0, sc.firstElementChild.getBoundingClientRect().width - sc.getBoundingClientRect().width) : 0;
+  const v = String(Math.round(max * 100) / 100);
+  if ($("tiers").style.getPropertyValue("--x-max") !== v) $("tiers").style.setProperty("--x-max", v);
 }
 function measureBand(){
   const band = $("tiers").querySelector("thead tr.band");
@@ -2426,8 +2535,8 @@ function flipGrid(prev){
   if (Math.abs(prev.h - box.height) > 1) g.animate([{ height: prev.h + "px" }, { height: box.height + "px" }], { duration: FLIP_MS + 60, easing: FLIP_EASE });
 }
 
-/* Floating "Relaunch": once the real button has scrolled up under the toolbar, a copy floats in the
-   bottom-right corner of the view. It lives at the end of the reward section (position: sticky), so it
+/* Floating Share and Relaunch: once the real pair has scrolled up under the toolbar, a copy floats at the
+   bottom of the view (the right-hand corner, or the full width on phones). It lives at the end of the reward section (position: sticky), so it
    travels with that section and leaves with it. */
 let floatRaf = 0;
 if ("IntersectionObserver" in window) new IntersectionObserver(es => { for (const en of es) en.target.classList.toggle("still", !en.isIntersecting); }).observe($("reward-grid"));
@@ -2435,7 +2544,7 @@ function updateFloat(){
   floatRaf = 0;
   const dock = $("float-dock"); if (!dock) return;
   const top = $("controls").getBoundingClientRect().bottom;
-  const real = $("reroll"), fab = $("reroll-float");
+  const real = $("acts"), fab = $("acts-float");  // the pair moves as one
   const btn = real.getBoundingClientRect(), sec = document.querySelector(".reward").getBoundingClientRect();
   // Out once the button is well under the toolbar (24px past its edge); back as soon as any of it would show again. The
   // gap between the two, where the button can't be seen either way, keeps a slow scroll near the edge from sending it
@@ -2445,10 +2554,10 @@ function updateFloat(){
   if (want === show) return;
   dock._want = show;
   dock.setAttribute("aria-hidden", String(!show));
-  fab.tabIndex = show ? 0 : -1;
-  // When the switch happens at the real button (not at the end of the section), one button moves between its place
-  // in the page and the corner: out, the copy flies from where the button is; back, the copy goes and the real
-  // button itself flies home from the corner. Each flight is a transform relative to where it ends (no path re-aimed
+  for (const b of fab.children) b.tabIndex = show ? 0 : -1;
+  // When the switch happens at the real pair (not at the end of the section), one pair moves between its place in
+  // the page and the bottom of the view: out, the copy flies from where the pair is; back, the copy goes and the real
+  // pair itself flies home. Each flight is a transform relative to where it ends (no path re-aimed
   // while scrolling, which lagged and flickered), and starts from wherever the button is on screen, so turning back
   // mid-flight carries on from there.
   const flies = !reduceMotion.matches && !!fab.animate && btn.bottom > top - btn.height * 2 && btn.top < innerHeight;
@@ -2603,7 +2712,7 @@ function renderReward(syncAll = false){
   if (!SORTS[state.sort]) state.sort = "tier";
   document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === state.sort)));
   setInner($("reward-sub"), `One simulated return from ${state.star === 8 ? "an" : "a"} ${starTxt(state.star)} ${m.label.toLowerCase()} ${shipTag(sh)}${tgtPhrase()}.`);
-  $("share-haul").hidden = !reward;
+  $("share-haul").hidden = $("share-haul-float").hidden = !reward;
   const grid = $("reward-grid");
   if (!reward) {
     $("reward-n").innerHTML = ""; lc.classList.remove("show");
@@ -2781,9 +2890,9 @@ async function drawHaul(){
   return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("couldn't draw the picture")), "image/png"));
 }
 async function shareHaul(){
-  const btn = $("share-haul");
-  if (!reward || btn.getAttribute("aria-busy")) return;
-  btn.setAttribute("aria-busy", "true");
+  const btns = [$("share-haul"), $("share-haul-float")];
+  if (!reward || btns[0].getAttribute("aria-busy")) return;
+  for (const b of btns) b.setAttribute("aria-busy", "true");
   try {
     const blob = await haulPicture(), legend = reward.filter(([, r]) => r === 3).length;
     const file = new File([blob], `ship-odditor-${state.ship}-haul.png`, { type: "image/png" });
@@ -2799,7 +2908,7 @@ async function shareHaul(){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   } catch (e) { console.error(e); }
-  finally { btn.removeAttribute("aria-busy"); }
+  finally { for (const b of btns) b.removeAttribute("aria-busy"); }
 }
 
 /* Theme: Auto follows the system setting; Light/Dark override it */
@@ -2853,7 +2962,10 @@ async function shareHaul(){
     clearTimeout(flashTimer);
     flashTimer = setTimeout(() => flash.classList.remove("show"), 2500);
   });
-  mq.addEventListener ? mq.addEventListener("change", apply) : mq.addListener(apply);
+  // The system switching light and dark (Auto) left Safari's bottom bar on iPhone painted the old page colour, a solid
+  // band under it, until something made Safari look again (owner, Dec 2026)
+  const sysChange = () => { apply(); edgeRetint(); };
+  mq.addEventListener ? mq.addEventListener("change", sysChange) : mq.addListener(sysChange);
   apply();
 })();
 

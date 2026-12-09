@@ -26,12 +26,23 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await p.evaluate(() => document.getElementById('star-0').click()); await p.waitForTimeout(1200);
     check(await p.evaluate(() => state.star === 0 && document.querySelector('[data-k="h|s"]').textContent === '0'), `${name}: star buttons update the mission card`);
     if (name !== 'desktop') {
-      // Compact toolbar: everything folds behind the summary button, the table options are dropdowns in it, and
-      // the tables show just the item icons
+      // Compact toolbar: the table options are dropdowns among the settings, and the tables show just the item icons
       await p.evaluate(() => { Object.assign(state, { ship: 'atreggies', len: 2, star: 8, target: 'none', cat: 'art', rar: 'all' }); render(); scrollTo(0, 0); });
       const c = await p.evaluate(() => [getComputedStyle(document.querySelector('.tb-table')).display, document.querySelector('#tiers td.name').getBoundingClientRect().width, document.querySelector('#tiers td.name .item-n').getBoundingClientRect().width]);
       check(c[0] === 'none' && c[1] <= 60 && c[2] <= 1, `${name}: table options folded away, item column is just the icon (${Math.round(c[1])} px)`);
-      await p.click('#tb-toggle');
+      // At rest the settings sit open in the page (not sticky, no edge); scrolled past, they fold into the summary bar
+      // stuck to the top, and unfold on the way back, the page below never moving
+      const frames = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const foldAt = y => p.evaluate(async y => { scrollTo(0, y); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const b = document.getElementById('controls'); return [b.classList.contains('folded'), Math.round(document.getElementById('tiers').getBoundingClientRect().top + scrollY)]; }, y);
+      await p.waitForTimeout(1300); await p.evaluate(() => scrollTo(0, 0)); await frames();  // after "keep your place"
+      const rest = await p.evaluate(() => { const b = document.getElementById('controls'), cs = getComputedStyle(b);
+        return [b.classList.contains('folded'), cs.position, cs.borderBottomWidth, document.getElementById('tb-toggle').offsetWidth, document.getElementById('tb-mission').offsetHeight > 150]; });
+      const slot = await p.evaluate(() => { const r = document.getElementById('controls').getBoundingClientRect(); return [r.top + scrollY, r.height]; });
+      const fl = [await foldAt(slot[0] + slot[1] - 120), await foldAt(slot[0] + slot[1] + 40), await foldAt(slot[0] + slot[1] - 120)];
+      check(JSON.stringify(rest) === '[false,"relative","0px",0,true]' && !fl[0][0] && fl[1][0] && !fl[2][0] && fl[0][1] === fl[1][1] && fl[1][1] === fl[2][1],
+        `${name}: settings sit open in the page at rest, fold into the stuck bar when scrolled past, and unfold, the page holding still ${JSON.stringify([rest, fl])}`);
+      await p.evaluate(() => scrollTo(0, 0)); await frames();
       await p.click('#stars-dd .dd-btn'); await p.click('#stars-dd li:has-text("3★")');
       await p.click('#rar-dd .dd-btn'); await p.click('#rar-dd li:has-text("Legendary")');
       await p.click('#cats-dd .dd-btn'); await p.click('#cats-dd li:has-text("Stones")');
@@ -41,9 +52,11 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         `${name}: Stars, Items, and Rarity dropdowns work and every setting shows as a pill ${JSON.stringify(d)}`);
       const fit = await p.evaluate(() => [...document.querySelectorAll('#tb-mission .tb-slider input')].every(i => i.getBoundingClientRect().width >= 100));
       check(fit, `${name}: sliders have room (each at least 100 px wide)`);
+      await foldAt(slot[0] + slot[1] + 300); await p.waitForTimeout(150);  // the pills show in the folded bar
       // The pills keep to one line, shortened only as far as needed: some on a phone held upright, none on its side
       const pl = await p.evaluate(() => { const box = document.getElementById('tb-pills'); return [box.scrollWidth <= box.clientWidth + 1, box.querySelectorAll('.tb-pill.s').length]; });
       check(pl[0] && (name === 'iPhone' ? pl[1] > 0 : pl[1] === 0), `${name}: the pills keep to one line, shortened only where needed ${JSON.stringify(pl)}`);
+      await p.evaluate(() => scrollTo(0, 0)); await frames();  // the settings open in the page again
       // Stars stepper: − and + step one star and stop at the ends; where its column is narrow it's a plain dropdown
       await p.evaluate(() => { state.star = 1; render(); });
       await p.click('#star-dn');
@@ -55,8 +68,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         g.style.width = ''; state.star = 8; render(); return r;
       }));
       check(JSON.stringify(st) === '[0,true,2,true,"none"]', `${name}: the Stars stepper steps, stops at the ends, and is a plain dropdown when narrow ${JSON.stringify(st)}`);
-      await p.evaluate(() => { Object.assign(state, { cat: 'art', rar: 'all' }); render(); document.getElementById('tb-toggle').click(); });
+      await p.evaluate(() => { Object.assign(state, { cat: 'art', rar: 'all' }); render(); });
       await p.waitForTimeout(1300);  // let "keep your place" finish
+      await foldAt(slot[0] + slot[1] + 300); await p.waitForTimeout(300);  // folded, its slide-in done
       // The open drawer lies over the page on a dimmed backdrop: the page doesn't move, and a tap on the backdrop, Escape,
       // or Done closes it (Escape and Done hand the focus back to the button)
       const dr = [];
@@ -98,6 +112,18 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     check(Math.abs(pin.rest[0] - pin.rest[1]) < 1 && pinGap <= 0.01 && pinGap > -1.01 && pin.pinned[1] < pin.pinned[2],
       `${name}: column labels line up at rest and pin under the toolbar ${JSON.stringify(pin)}`);
     check(!pin.atTop && pin.stuck, `${name}: toolbar is marked stuck (edge and shadow) only once it sticks`);
+    // A table scrolled sideways carries its pinned label row along, column for column, with the item column's divider
+    const side = await p.evaluate(async () => {
+      const sec = document.querySelector('#tiers section.tier[data-t="1"]'), sc = sec.querySelector(':scope > .scroll'), box = sec.querySelector('.pin > .scroll');
+      if (sc.scrollWidth <= sc.clientWidth + 1) return null;  // not wider than the page here
+      sc.scrollLeft = 40; await new Promise(r => setTimeout(r, 200));
+      const x = el => [...el.cells].map(c => Math.round(c.getBoundingClientRect().left * 10) / 10);
+      const res = { real: x(sc.querySelector('thead tr:last-child')), copy: x(box.querySelector('tr')), scrolled: box.classList.contains('scrolled') };
+      sc.scrollLeft = 0; await new Promise(r => setTimeout(r, 100));
+      return res;
+    });
+    if (side) check(side.scrolled && side.real.every((v, i) => Math.abs(v - side.copy[i]) < 0.6),
+      `${name}: pinned labels follow a sideways scroll, divider included ${JSON.stringify(side)}`);
     // Simulator: groups run artifacts, stones, ingredients, then stone fragments (only tier 1 stones), the same in the
     // tiles and the list; each group's header sticks under the toolbar while you scroll through that group
     const sim = await p.evaluate(async () => {
@@ -186,9 +212,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
         const btn = document.getElementById('reroll'), bar = document.getElementById('controls').getBoundingClientRect().bottom;
         scrollTo(0, btn.getBoundingClientRect().top + scrollY - bar - 30); await new Promise(r => setTimeout(r, 150));
         scrollBy(0, 120); await new Promise(r => setTimeout(r, 80));
-        const fab = document.getElementById('reroll-float'); return !!fab._fly || fab.getAnimations().length > 0;
+        const fab = document.getElementById('acts-float'); return !!fab._fly || fab.getAnimations().length > 0;
       });
-      check(flew, 'floating Relaunch flies in from the button');
+      check(flew, 'floating Share and Relaunch fly in from the buttons');
       // At 1280px the toolbar's first row stays on one line whatever the target (the button stops at its max width)
       if (name === 'desktop') {
         const row = await p.evaluate(async () => {
@@ -398,6 +424,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await p.goto(srv.url + '#a28');  // Atreggies Henliner, extended, 8★
     await p.waitForFunction(() => document.querySelectorAll('#tiers tbody tr').length > 0, null, { timeout: 15000 });
     const armed = await p.evaluate(() => ['#tb-toggle', '#tb-done', '#ship-dd .dd-btn', '#star-up', '#dcap', '#reroll', '#theme', '#lens .lens-h[data-len="1"]'].map(s => !!document.querySelector(`${s} > .hsw input[switch]`)));
+    await p.evaluate(async () => { scrollTo(0, document.getElementById('tiers').getBoundingClientRect().top + scrollY); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); });  // folded
     await p.click('#tb-toggle'); await p.click('#len-dd .dd-btn'); await p.click('#len-dd li:has-text("Short")');
     await p.click('#star-dn');
     const r = await p.evaluate(() => [state.len, state.star, document.querySelector('#tb-toggle .hsw input').checked, document.querySelector('#star-dn .hsw input').checked]);
