@@ -217,7 +217,7 @@ download). `seen()` reads them; `share()` divides by `n`. `build_data.py` fails 
 zerog (0-10), dcap (1|2|3, capacity event multiplier; an early save's `true` loads as 2), ftl (0-60), odds (1-99), sort ("tier"|"rarity")`. Saved to `localStorage["mission-odds"]`
 (debounced; flushed on `pagehide`) and **validated field by field on load** (old or damaged saves fall back to
 defaults). Theme: `localStorage["mission-odds-theme"]`. Dismissed install panel:
-`localStorage["mission-odds-install-dismissed"]`; installed (for Chromium tabs): `localStorage["mission-odds-installed"]`; the install note shown once: `localStorage["mission-odds-welcomed"]`. After an update's reload, `sessionStorage["mission-odds-updated"]` briefly holds your place. Keep these key names, or existing users lose their settings.
+`localStorage["mission-odds-install-dismissed"]`; installed (for Chromium tabs): `localStorage["mission-odds-installed"]`; the install note shown once: `localStorage["mission-odds-welcomed"]`. After an update's reload, `sessionStorage["mission-odds-updated"]` briefly holds your place. `localStorage["mission-odds-update-log"]` keeps the last 50 update events with times (`uplog`), to read with Safari's Web Inspector when an installed app doesn't update. Keep these key names, or existing users lose their settings.
 
 **Targets.** `state.target` is what the user picked; `curTgt` (set at the top of `render()`) is the target in
 effect: null on pre-FTL ships or when the mission has no data for it, so the choice survives switching ships.
@@ -314,7 +314,8 @@ tiles never move in the DOM) and builds only new ones; a new sort or the first d
 haul leaves the simulator alone (`grid._drawn`); `rumble()` shakes Relaunch, and `buzz()` vibrates once (90 ms)
 when a relaunch brings any legendary (Android only; iOS has no web vibration). View transitions, where supported: the
 theme button spreads the new theme in a growing circle from the button (skipped when Auto changes nothing), and
-picking a ship while the mission card is on screen flies the old ship off down-right as the new one arrives
+picking a ship while the mission card is on screen flies the old ship off down-right (0.3 s), and only then brings the
+new one in (0.45 s; owner, Dec 2026: overlapping, the new ship arrived while the old one was still leaving)
 (`shipTransition`; the `ship` view-transition name is set only for that transition; the new view is captured once
 `render()`, which returns its target-loading promise, and the picture are done). The page itself swaps instantly
 (`::view-transition-*(root)` animations are off). Everything respects `prefers-reduced-motion`.
@@ -337,8 +338,13 @@ get a link icon). The simulator's button shares the haul as a 1080 px PNG (`draw
 order with static glows from `glowSprite`, the app's eggs from the page's `.logo` paths, and the site address), always
 in the dark theme's colours, with the link to the current view alongside it (`url`; apps that take only a picture
 drop it); where the share sheet can't take files, or there is none, it's saved ("Save picture").
-`haulPicture()` caches the picture per roll (`rewardSerial`) and sort, and drawing starts on `pointerdown`/hover/focus
-so the share sheet opens while the tap still counts as user activation (Safari is strict).
+`haulPicture()` caches the picture per roll (`rewardSerial`) and sort. Safari opens the share sheet only while the tap
+still counts, and a picture drawn after the tap came too late: the first tap did nothing, only a second worked (owner's
+iPhone, Dec 2026). So drawing is split: `haulLoad` loads the fonts and icons (`haulPics`, kept between rolls; after each
+roll `warmHaul` loads every item that can drop at that level in idle time, and on phones draws the picture 1.2 s later),
+and `paintHaul` paints synchronously. A tap uses the ready picture or paints and encodes it at once (`haulNow`,
+`toDataURL`), so `navigator.share` is called within the tap; the smoke test checks this right after a relaunch. Mouse
+and keyboard start drawing on hover/focus.
 
 **Keep your place.** `pickAnchor` / `holdView` keep the block at the top of the view (a tier section, Nerd Stuff,
 or the simulator) fixed for ~1 s after a full render. Skipped while the top of the page is in view; cancelled by
@@ -470,7 +476,9 @@ Otherwise, and with reduced motion, it fades.
   and short landscape screens (same breakpoint as the icon-only tables, `COMPACT` in the script), the settings start
   open in the page, a card like the others (not sticky, no edge), and fold into one summary bar stuck to the top once
   the card has gone up under where the bar sticks (`.folded`, set by `paintBar`; owner, Dec 2026: the folded bar
-  mid-page was small, didn't read as settings, and showed the toolbar's edge line before it stuck). While folded, a
+  mid-page was small, didn't read as settings, and showed the toolbar's edge line before it stuck). Folding, the bar
+  slides down from above the screen's top edge (`bar-in`, 0.34 s, easing out; owner, Dec 2026: it popped in abruptly);
+  unfolding, the card fades in (220 ms). While folded, a
   bottom margin (exact, from `getBoundingClientRect`: rounded heights moved the page a pixel) makes up the card's
   height, so neither fold nor unfold moves the page; the card unfolds as soon as any of it would show, and folding closes
   an open list or drawer. `--pin-top` is the folded bar's height even while the card is open (`FOLDED_H`, 63, until
@@ -575,7 +583,13 @@ Otherwise, and with reduced motion, it fades.
   handler reads only its own version's cache, so a half-built newer one is never served. Downloads use `cache: "no-cache"` (the
   server is always asked, so a stale HTTP-cached file can't sneak in, but a file the page just loaded costs a 304
   instead of a second download), and every file must match its hash, so a download that catches a deploy half-way
-  fails. A failed install leaves the current version in charge. Each update check costs a ~400-byte 304 for `sw.js`
+  fails. A failed install leaves the current version in charge. **Stalled installs fail:** an iPhone suspends the whole
+app in the background, network and all, and an install that never ended held every later `update()` behind it (each
+queues behind the running job) until a force quit (owner, Dec 2026). The install is raced against a watchdog: 45 s
+(`STALL_MS`) with no file finishing, or a `"stop"` message from the page (which sends it when it finds an install still
+running after `STUCK_MS`, 2 min of wall-clock time), rejects it, and the page's retry starts afresh, keeping the files
+already checked. A race, not just `AbortController`: in WebKit an aborted fetch inside an install event never settles
+(iOS 27.2 Simulator, Dec 2026). A version left waiting is sent `"skip"`. Each update check costs a ~400-byte 304 for `sw.js`
   (Chrome revalidates with `If-None-Match`; checked Nov 2026). The page registers it with `updateViaCache: "none"` once the tables are drawn and the page has loaded (a first install
   downloads the whole app, which shouldn't compete with the first render). It checks for updates at every launch, on
   every return to the screen (`visibilitychange`, `pageshow`, `focus`; a burst checks once), when the network comes back,
@@ -628,7 +642,7 @@ Otherwise, and with reduced motion, it fades.
   check or download is retried); links (open their
   view with research and all and leave the address clean, a shorter code keeps the rest, `#sim`, unknown values
   ignored, a copied link opens the same view in a fresh browser); sharing (desktop copies the link and saves a 1080 px
-  haul PNG; phones use the share sheet, stubbed); visit counts and page speed (served as https://nich.codes/odditor/ by
+  haul PNG; phones use the share sheet, stubbed, within the tap even right after a relaunch); visit counts and page speed (served as https://nich.codes/odditor/ by
   routing, both scripts load from the app's folder, report there, and drop query and hash; nowhere else do they load); view transitions for theme and ship; one buzz when a relaunch brings
   a legendary; haptic taps (Android's 5 ms tick; on an emulated iPhone, every control carries a hidden switch that a tap
   toggles while the control acts once); the Stars stepper (steps, stops at the ends, a plain dropdown when narrow); the

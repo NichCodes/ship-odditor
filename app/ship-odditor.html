@@ -120,11 +120,12 @@ h2{font-size:var(--fs-h2);font-weight:600}
 .share-btn:hover{background:color-mix(in srgb, var(--space-fg) 18%, transparent);border-color:color-mix(in srgb, var(--space-fg) 45%, transparent)}
 .share-btn:focus-visible{outline:2px solid var(--space-fg);outline-offset:2px}
 .share-btn svg{width:17px;height:17px}
-/* Switching ships (a view transition, from script): the old ship flies off down-right, where ship art points, as the
-   new one arrives from the upper left. The page itself swaps at once, as does the theme's circle reveal underneath. */
+/* Switching ships (a view transition, from script): the old ship flies off down-right, where ship art points, and
+   only once it has gone does the new one arrive from the upper left (owner, Dec 2026: overlapping, the new ship came
+   in while the old one was still leaving). The page itself swaps at once, as does the theme's circle reveal underneath. */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-::view-transition-old(ship){animation:ship-out .4s cubic-bezier(.5,0,.75,0) both}
-::view-transition-new(ship){animation:ship-in .5s cubic-bezier(.2,.7,.2,1) .1s both}
+::view-transition-old(ship){animation:ship-out .3s cubic-bezier(.5,0,.75,0) both}
+::view-transition-new(ship){animation:ship-in .45s cubic-bezier(.2,.7,.2,1) .3s both}
 @keyframes ship-out{to{transform:translate(56px,32px) scale(.8);opacity:0}}
 @keyframes ship-in{from{transform:translate(-40px,-24px) scale(.85);opacity:0}}
 .hero .stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:var(--fs-text);opacity:.92;margin-top:4px}
@@ -314,7 +315,9 @@ button,.dd-list li,.rw,th[data-tip],label[data-tip],tbody tr,.reward-list li{-we
   .controls:not(.folded) .tb-toggle,.controls:not(.folded) .tb-done{display:none}
   .controls:not(.folded) .tb-mission{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
   .controls.folded:not(.open) .tb-mission{display:none}
-  .controls.folded{animation:bar-in .18s ease-out}
+  /* Folding, the bar drops in from above the screen's top edge and settles, rather than popping in place (owner, Dec
+     2026); unfolding, the card fades in where it was (`fold`) */
+  .controls.folded{animation:bar-in .34s cubic-bezier(.2,.8,.25,1)}
   .tb-table{display:none}
   /* Open, the settings hang from the summary button as one card: a drawer, divided from its handle by a dashed line. It
      lies over the page (which stays where it is) on a dimmed backdrop; a tap on the backdrop, Done, Escape, or the
@@ -752,7 +755,7 @@ th[data-tip]:focus-visible,label[data-tip]:focus-visible{outline:2px solid var(-
 /* Pause the shine when nobody can see it, and while a slider is being dragged */
 .still .ray,.still .core,.dragging .reward .ray,.dragging .reward .core{animation-play-state:paused}
 @keyframes drawer-in{from{opacity:0;transform:translateY(-6px)}}
-@keyframes bar-in{from{opacity:0;transform:translateY(-8px)}}
+@keyframes bar-in{from{transform:translateY(calc(-100% - env(safe-area-inset-top, 0px)))}}
 @keyframes drawer-out{to{opacity:0;transform:translateY(-6px)}}
 @keyframes scrim-in{from{opacity:0}} @keyframes scrim-out{to{opacity:0}}
 @keyframes afx-pulse{0%,100%{opacity:.45}50%{opacity:1}}
@@ -1837,8 +1840,9 @@ function wire(){
     haul.innerHTML = sheet ? `${SHARE_SVG}Share` : `${SAVE_SVG}Save picture`;
     haul.setAttribute("aria-label", sheet ? "Share this haul as a picture" : "Save this haul as a picture");
     haul.addEventListener("click", shareHaul);
-    // Start drawing as the finger or pointer arrives, so the share sheet opens while the tap still counts
-    for (const ev of ["pointerdown", "pointerenter", "focus"]) haul.addEventListener(ev, () => { if (reward) haulPicture().catch(() => {}); });
+    // With a mouse or keyboard, start drawing as the pointer or focus arrives. Phones draw it after each roll (`warmHaul`),
+    // or at the tap itself (`haulNow`)
+    if (!sheet) for (const ev of ["pointerenter", "focus"]) haul.addEventListener(ev, () => { if (reward) haulPicture().catch(() => {}); });
   }
   // Tables scrolled sideways show a divider beside the pinned item column, and carry their pinned label row along
   // (scroll doesn't bubble, so capture it)
@@ -1891,6 +1895,8 @@ function wire(){
     } else {
       clearTimeout(shutT); bar.classList.remove("open", "closing"); tog.setAttribute("aria-expanded", "false");
       bar.classList.remove("folded"); bar.style.marginBottom = "";
+      const card = $("tb-mission");
+      if (!reduceMotion.matches && card.animate) card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
     }
     setPinTop();
   };
@@ -2726,6 +2732,7 @@ function renderReward(syncAll = false){
   const drawn = `${rewardSerial}|${state.sort}`;  // rewardSerial changes with every roll: new settings or a relaunch
   if (grid._drawn === drawn) { queueFloat(); sync(); return; }
   grid._drawn = drawn;
+  warmHaul();
   const sections = rewardSections();
   // Header counts: copies by rarity (coloured), then by tier
   const secHead = (pre, sec) => {
@@ -2787,13 +2794,38 @@ async function shareLink(){
 const HAUL = { bg: "#0a1020", fg: "#e8eef8", muted: "#93a0b1", rar: ["#a9b4c2", "#6aaef5", "#b98af0", "#f0b54a"] };
 const hexMix = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, "0")).join("");
 const hexA = (c, a) => `rgba(${[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(",")},${a})`;
-// The picture for the current haul and sort, drawn once (a promise of a PNG blob)
+// The picture for the current haul and sort, drawn once (a promise of a PNG blob; `ready` is the blob once drawn)
 let haulCache = null;
 function haulPicture(){
   const key = `${rewardSerial}|${state.sort}`;
-  if (!haulCache || haulCache.key !== key)
-    haulCache = { key, blob: drawHaul().catch(e => { if (haulCache && haulCache.key === key) haulCache = null; throw e; }) };
+  if (!haulCache || haulCache.key !== key) {
+    const c = haulCache = { key, ready: null };
+    c.blob = drawHaul().then(b => (c.ready = b), e => { if (haulCache === c) haulCache = null; throw e; });
+  }
   return haulCache.blob;
+}
+/* The picture, drawn right now where it can be: Safari opens the share sheet only while the tap still counts, and a
+   picture drawn after the tap (loading fonts and icons, then encoding the PNG off the main thread) came too late, so the
+   first tap on Share did nothing and only the second, with the picture ready, worked (owner's iPhone, Dec 2026). So the
+   fonts and icons load in idle time after each roll (`warmHaul`), and a tap paints and encodes at once. Null when
+   something hasn't loaded yet. */
+function haulNow(){
+  const key = `${rewardSerial}|${state.sort}`;
+  if (haulCache && haulCache.key === key && haulCache.ready) return haulCache.ready;
+  if (!haulReady()) return null;
+  const url = paintHaul().toDataURL("image/png"), bin = atob(url.slice(url.indexOf(",") + 1)), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const blob = new Blob([u8], { type: "image/png" });
+  haulCache = { key, ready: blob, blob: Promise.resolve(blob) };
+  return blob;
+}
+// After a roll: load what the picture needs in idle time, and on phones, once things have settled, draw it too, so
+// Share is instant
+let warmTimer = 0;
+function warmHaul(){
+  idle(() => { if (reward) haulLoad(true); });
+  clearTimeout(warmTimer);
+  warmTimer = setTimeout(() => idle(() => { if (reward && canShareSheet()) haulLoad().then(() => { if (reward) haulPicture().catch(() => {}); }); }), 1200);
 }
 // A tile's shine, held still: rays fading out from the centre and a soft core, as .rw .glow draws them
 const GLOW_INT = [0, .5, .78, 1], GLOW_REACH = [0, .36, .42, .5];
@@ -2815,17 +2847,36 @@ function glowSprite(r, T){
   g.globalAlpha = .8; g.fillStyle = core; g.fillRect(0, 0, T, T);
   return cv;
 }
+// The picture's fonts, and its icons, kept loaded between rolls (a relaunch mostly brings the same items back): a canvas
+// only draws what has loaded
+const HAUL_DISPLAY = '"Chakra Petch", "Odditor Symbols", system-ui, sans-serif', HAUL_BODY = '"Atkinson Hyperlegible", "Odditor Symbols", system-ui, sans-serif';
+const HAUL_F = { kick: `600 15px ${HAUL_DISPLAY}`, title: `700 46px ${HAUL_DISPLAY}`, sub: `400 22px ${HAUL_BODY}`, subB: `700 22px ${HAUL_BODY}`, brand: `700 22px ${HAUL_DISPLAY}`, small: `400 17px ${HAUL_BODY}` };
+const haulPics = {};
+const haulIcons = () => [...new Set([ship().icon, ...reward.map(([id]) => DATA.items[id].i)])];
+const haulReady = () => haulIcons().every(f => haulPics[f] && haulPics[f].complete) && Object.values(HAUL_F).every(f => document.fonts.check(f, "A★"));
+// `all`: every item that can drop at this level, so the next relaunch finds its icons loaded too
+function haulLoad(all = false){
+  const L = all && level(state.star), files = L ? [...new Set([...haulIcons(), ...Object.keys(L.d).map(id => DATA.items[id].i)])] : haulIcons();
+  return Promise.all([
+    ...Object.values(HAUL_F).map(f => document.fonts.load(f, "A★").catch(() => {})),
+    ...files.map(f => {
+      let im = haulPics[f];
+      if (im && im.complete) return null;
+      if (!im) { im = haulPics[f] = new Image(); im.src = icon(f); }
+      return new Promise(res => { im.addEventListener("load", res, { once: true }); im.addEventListener("error", res, { once: true }); });
+    }),
+  ]);
+}
 async function drawHaul(){
+  await haulLoad();
+  const cv = paintHaul();
+  return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("couldn't draw the picture")), "image/png"));
+}
+// Paints the picture on a canvas, at once (everything it needs has loaded: `haulLoad`)
+function paintHaul(){
   const sh = ship(), m = mission(), g = curTgt && DATA.targets[curTgt], secs = rewardSections();
   const W = 1080, PAD = 40, GAP = 8, COLS = 14, T = (W - 2 * PAD - (COLS - 1) * GAP) / COLS;  // 64 px tiles
-  const DISPLAY = '"Chakra Petch", "Odditor Symbols", system-ui, sans-serif', BODY = '"Atkinson Hyperlegible", "Odditor Symbols", system-ui, sans-serif';
-  const F = { kick: `600 15px ${DISPLAY}`, title: `700 46px ${DISPLAY}`, sub: `400 22px ${BODY}`, subB: `700 22px ${BODY}`, brand: `700 22px ${DISPLAY}`, small: `400 17px ${BODY}` };
-  // Fonts and pictures first: a canvas only draws what has loaded
-  const pics = {};
-  await Promise.all([
-    ...Object.values(F).map(f => document.fonts.load(f, "A★").catch(() => {})),
-    ...[...new Set([sh.icon, ...reward.map(([id]) => DATA.items[id].i)])].map(f => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = icon(f); pics[f] = im; })),
-  ]);
+  const F = HAUL_F, pics = haulPics;
   const rows = n => Math.ceil(n / COLS), secH = s => 40 + rows(s.items.length) * (T + GAP) - GAP + 18;
   const H = PAD + 112 + 28 + secs.reduce((a, s) => a + secH(s), 0) + 98;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -2887,14 +2938,14 @@ async function drawHaul(){
   c.font = F.brand; c.fillStyle = HAUL.fg; c.fillText("Ship Odditor", PAD + 54, y + 52);
   c.font = F.small; c.fillStyle = HAUL.muted; c.textAlign = "right";
   c.fillText(`Simulated from player-logged drops · ${location.host}${location.pathname.replace(/\/(index\.html)?$/, "")}`, W - PAD, y + 52);
-  return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("couldn't draw the picture")), "image/png"));
+  return cv;
 }
 async function shareHaul(){
   const btns = [$("share-haul"), $("share-haul-float")];
   if (!reward || btns[0].getAttribute("aria-busy")) return;
   for (const b of btns) b.setAttribute("aria-busy", "true");
   try {
-    const blob = await haulPicture(), legend = reward.filter(([, r]) => r === 3).length;
+    const blob = haulNow() || await haulPicture(), legend = reward.filter(([, r]) => r === 3).length;
     const file = new File([blob], `ship-odditor-${state.ship}-haul.png`, { type: "image/png" });
     if (canShareSheet() && navigator.canShare && navigator.canShare({ files: [file] })) {
       const text = `One simulated ${mission().label.toLowerCase()} ${ship().name} launch at ${state.star}★: ${reward.length} items${legend ? `, ${legend} legendary` : ""}`;
@@ -2976,8 +3027,12 @@ async function shareHaul(){
    taps, keys, or scrolling for QUIET_MS, no list open, no slider held, no tooltip up) or as soon as it goes to the
    background. Settings are saved and the view is kept, and a brief note says what was updated. */
 const QUIET_MS = 2000, PLACE_KEY = "mission-odds-updated";  // sessionStorage: where you were, for after the reload
+// The last 50 update events with their times, in localStorage, to read with Safari's Web Inspector when an installed app
+// doesn't update (it can't be watched as it happens)
+const uplog = m => { try { const k = "mission-odds-update-log", a = JSON.parse(localStorage.getItem(k) || "[]"); a.push(new Date().toISOString().slice(0, 19) + " " + m); localStorage.setItem(k, JSON.stringify(a.slice(-50))); } catch (e) {} };
 const APP_VERSION = "__APP_VERSION__", NOTE_MS = 4000;      // NOTE_MS: how long the note stays, counting only time on screen
 function reloadNow(){
+  uplog("reload");
   // The version and data date this page ran, so the new one can say which changed
   try { sessionStorage.setItem(PLACE_KEY, JSON.stringify({ y: scrollY, view: pickAnchor(), ver: APP_VERSION, data: DATA && DATA.dataUpdated })); } catch (e) {}
   location.reload();
@@ -3079,17 +3134,30 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   // and the network is often still waking when it comes back, so one check there could fail and leave the old version
   // until the app was force-quit (owner's iPhone, Dec 2026). So a check that fails is tried again, and so is a new
   // version whose download failed (the app put away mid-way, say): after 5 s, then twice as long each time, up to 5 min.
+  // An install still running after STUCK_MS (wall-clock time, which counts time spent in the background) is told to stop,
+  // so the next check starts it afresh; the service worker gives up on its own when its downloads stall. A version left
+  // waiting, which shouldn't happen, is told to take over.
+  const STUCK_MS = 120000;
   const register = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
-    let last = 0, wait = 0, timer = 0;
-    const retry = () => { clearTimeout(timer); wait = Math.min(wait ? wait * 2 : 5000, 300000); timer = setTimeout(() => check(true), wait); };
+    let last = 0, wait = 0, timer = 0, since = 0;
+    uplog(`launch ${APP_VERSION}, data ${DATA && DATA.dataUpdated}, ${navigator.serviceWorker.controller ? "controlled" : "not controlled"}`);
+    const retry = e => { clearTimeout(timer); wait = Math.min(wait ? wait * 2 : 5000, 300000); timer = setTimeout(() => check(true), wait); uplog(`failed (${e || "install"}), retry in ${wait / 1000} s`); };
     const check = (now = false) => {
       if (document.hidden || (!now && performance.now() - last < 5000)) return;  // one check for a burst of return events
       last = performance.now(); clearTimeout(timer);
+      if (reg.installing && since && Date.now() - since > STUCK_MS) { uplog("install stuck: stop"); reg.installing.postMessage("stop"); }
+      if (reg.waiting) { uplog("waiting: skip"); reg.waiting.postMessage("skip"); }
+      uplog("check");
       reg.update().then(() => { if (!reg.installing) wait = 0; }, retry);
     };
     reg.addEventListener("updatefound", () => {
       const w = reg.installing; let ok = false;
-      w && w.addEventListener("statechange", () => { if (w.state === "installed" || w.state === "activated") { ok = true; wait = 0; } else if (w.state === "redundant" && !ok) retry(); });
+      since = Date.now(); uplog("new version: downloading");
+      w && w.addEventListener("statechange", () => {
+        uplog(w.state);
+        if (w.state !== "installing") since = 0;
+        if (w.state === "installed" || w.state === "activated") { ok = true; wait = 0; } else if (w.state === "redundant" && !ok) retry();
+      });
     });
     document.addEventListener("visibilitychange", () => check());
     for (const ev of ["pageshow", "focus", "online"]) addEventListener(ev, () => check(ev === "online"));
@@ -3099,6 +3167,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   afterTables(() => { if (document.readyState === "complete") register(); else addEventListener("load", register, { once: true }); });
   let controlled = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    uplog("controller changed");
     if (!controlled) { controlled = true; return; }  // the first install, not an update
     replaced = true;
     if (document.hidden) { reloadNow(); return; }

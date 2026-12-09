@@ -221,8 +221,20 @@ const hash = async res => [...new Uint8Array(await crypto.subtle.digest("SHA-256
 // loaded costs a 304, while a stale one from the previous deploy is replaced) and must match its hash, so a
 // download that catches a deploy half-way fails rather than mixing versions. If any file fails, e.g. offline, the
 // install fails and the current version stays in charge; files already checked are kept for the next try.
+// A download that stalls fails the install too: 45 s with no file finishing, or the page asking (an install it has seen
+// running for minutes). An iPhone suspends the whole app in the background, network and all, and an install that never
+// ended held every later update check behind it, so the app kept its old version until it was force-quit (owner, Dec
+// 2026). The install is raced against that watchdog: in WebKit an aborted download inside an install event never settles
+// (iOS 27.2 Simulator, Dec 2026), so aborting alone would leave the install hanging just the same.
+const STALL_MS = 45000;
+let stop = null;  // fails this install
 self.addEventListener("install", e => {
-  e.waitUntil((async () => {
+  const ctl = new AbortController(); let stall = 0, fail;
+  const stalled = new Promise((_, rej) => { fail = rej; });
+  stop = why => { ctl.abort(); fail(new Error(why)); };
+  const alive = () => { clearTimeout(stall); stall = setTimeout(() => stop("downloads stalled"), STALL_MS); };
+  alive();
+  e.waitUntil(Promise.race([stalled, (async () => {
     const cache = await caches.open(CACHE);
     // Earlier caches with the hashes they were built from (an older build's cache has none: its files are hashed)
     const old = await Promise.all((await caches.keys())
@@ -237,15 +249,21 @@ self.addEventListener("install", e => {
         const hit = await c.match(url);
         if (hit && (had || await hash(hit) === want)) { await cache.put(url, hit); return; }
       }
-      const res = await (downloads[want] ||= fetch(new Request(url, { cache: "no-cache" })).then(async res => {
+      const res = await (downloads[want] ||= fetch(new Request(url, { cache: "no-cache", signal: ctl.signal })).then(async res => {
         if (!res.ok || await hash(res) !== want) throw new Error("download failed or changed during a deploy: " + url);
+        alive();
         return res;
       }));
       await cache.put(url, res.clone());
     }));
     await cache.put(HASHES, new Response(JSON.stringify(PRECACHE)));
     await self.skipWaiting();
-  })());
+  })()]).finally(() => { clearTimeout(stall); stop = null; }));
+});
+// From the page: "stop" ends an install that seems stuck (it's tried again); "skip" hands over a version left waiting
+self.addEventListener("message", e => {
+  if (e.data === "stop" && stop) stop("stopped by the page");
+  if (e.data === "skip") self.skipWaiting();
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()

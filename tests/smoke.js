@@ -70,7 +70,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       check(JSON.stringify(st) === '[0,true,2,true,"none"]', `${name}: the Stars stepper steps, stops at the ends, and is a plain dropdown when narrow ${JSON.stringify(st)}`);
       await p.evaluate(() => { Object.assign(state, { cat: 'art', rar: 'all' }); render(); });
       await p.waitForTimeout(1300);  // let "keep your place" finish
-      await foldAt(slot[0] + slot[1] + 300); await p.waitForTimeout(300);  // folded, its slide-in done
+      await foldAt(slot[0] + slot[1] + 300); await p.waitForTimeout(450);  // folded, its slide-in done
       // The open drawer lies over the page on a dimmed backdrop: the page doesn't move, and a tap on the backdrop, Escape,
       // or Done closes it (Escape and Done hand the focus back to the button)
       const dr = [];
@@ -103,6 +103,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       scrollBy(0, real.getBoundingClientRect().top - bar() - 100); await frames();
       const rest = [copy.getBoundingClientRect().top, real.getBoundingClientRect().top];
       scrollBy(0, 300); await frames();
+      await Promise.all(document.getElementById('controls').getAnimations().map(a => a.finished));  // the folded bar's slide-in
       return { rest, pinned: [copy.getBoundingClientRect().top, real.getBoundingClientRect().top, bar()], over, atTop, stuck: document.getElementById('controls').classList.contains('stuck') };
     });
     check(pin.over <= 0.5, `${name}: tier tables stay inside the page margins (${pin.over.toFixed(1)} px over)`);
@@ -491,6 +492,15 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await p.click('#share-haul'); await p.waitForFunction(() => __shared.length === 2, null, { timeout: 10000 }).catch(() => {});
     const s2 = await p.evaluate(async () => { const f = __shared[1] && __shared[1].files && __shared[1].files[0]; return f ? [f.type, (await createImageBitmap(f)).width, __shared[1].url === linkURL()] : null; });
     check(JSON.stringify(s2) === '["image/png",1080,true]', `phones share the haul picture, with its view's link, with the share sheet ${JSON.stringify(s2)}`);
+    // Safari opens the share sheet only while the tap still counts: even right after a relaunch, the picture is drawn
+    // and the sheet asked for within the tap itself, not after waiting for anything
+    const s3 = await p.evaluate(() => {
+      document.getElementById('reroll').click();
+      const n = __shared.length; document.getElementById('share-haul').click();
+      const f = __shared[n] && __shared[n].files && __shared[n].files[0];
+      return !!f && f.type === 'image/png' && f.size > 10000;
+    });
+    check(s3, 'a tap on Share right after a relaunch opens the share sheet within the tap');
     const buzzes = await p.evaluate(() => {
       const out = [];
       for (let i = 0; i < 6; i++) {
