@@ -203,10 +203,10 @@ html:not(.ready) .stick-span{visibility:hidden;min-height:100vh}
    Stuff (a sticky element sticks only inside its parent) and comes back when you scroll up */
 .stick-span{display:grid;gap:20px}
 .stick-span > *{min-width:0}
-.controls{position:sticky;top:env(safe-area-inset-top, 0px);z-index:8;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line);display:grid;gap:8px;
+.controls{position:sticky;top:env(safe-area-inset-top, 0px);z-index:8;background:var(--bg);padding-block:8px;border-bottom:1px solid transparent;display:grid;gap:8px;
   transition:box-shadow .2s ease,border-color .2s ease}
-/* Stuck to the top (class set from script), the toolbar firms up its edge and casts a soft shadow, so it reads as a
-   layer above the tables scrolling under it rather than part of them */
+/* Stuck to the top (class set from script), the toolbar gets its edge and casts a soft shadow, so it reads as a layer
+   above the tables scrolling under it rather than part of them. Before it sticks it has no edge line, as on phones */
 .controls.stuck{border-bottom-color:var(--tb-edge);box-shadow:0 8px 14px -8px var(--tb-shadow)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 /* iOS 26 Safari blurs and fades the top of the screen (a haze over the toolbar) unless a fixed, full-width box with a
@@ -1596,7 +1596,7 @@ function tipHtml(id, hl){
     rows.map(([r, eff, slots]) => `<tr class="${r === hl ? "hl h" + r : ""}"><td class="${RAR_CLASS[r]}">${RARITIES[r]}</td><td>${eff}</td>${showSlots ? `<td>${slots || 0}</td>` : ""}<td>${chance(r)}</td></tr>`).join("")
   }</tbody></table>`;
   const sh = ship();
-  const per = `Chance of at least one per ${starTxt(state.star)} ${mission().label.toLowerCase()} <img class="ship-ico" src="${icon(sh.icon)}" alt="${sh.name}">launch${curTgt ? `, targeting ${DATA.targets[curTgt].n}` : ""}`;
+  const per = `Chance of at least one from a single ${starTxt(state.star)} ${mission().label.toLowerCase()} <img class="ship-ico" src="${icon(sh.icon)}" alt="${sh.name}">launch${curTgt ? `, targeting ${DATA.targets[curTgt].n}` : ""}`;
   const title = (hl ? `<span class="tt-r ${RAR_CLASS[hl]}">${RARITIES[hl]}</span> ` : "") + it.n + (isTgt(id) ? TGT_MARK : "");
   // What it is, as tags under the name (owner, Dec 2026)
   const sub = `<span class="ttag ttag-t${it.t}">Tier ${it.t} ${kind}</span><span class="ttag ttag-q">Quality ${(+it.q).toFixed(2)}</span>`;
@@ -3148,7 +3148,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       if (reg.installing && since && Date.now() - since > STUCK_MS) { uplog("install stuck: stop"); reg.installing.postMessage("stop"); }
       if (reg.waiting) { uplog("waiting: skip"); reg.waiting.postMessage("skip"); }
       uplog("check");
-      reg.update().then(() => { if (!reg.installing) wait = 0; }, retry);
+      // "up to date" when the server had nothing newer, so the log tells a quiet check from one that never ended
+      reg.update().then(() => { if (!reg.installing) { wait = 0; uplog("up to date"); } }, retry);
     };
     reg.addEventListener("updatefound", () => {
       const w = reg.installing; let ok = false;

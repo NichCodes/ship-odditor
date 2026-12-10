@@ -217,7 +217,7 @@ download). `seen()` reads them; `share()` divides by `n`. `build_data.py` fails 
 zerog (0-10), dcap (1|2|3, capacity event multiplier; an early save's `true` loads as 2), ftl (0-60), odds (1-99), sort ("tier"|"rarity")`. Saved to `localStorage["mission-odds"]`
 (debounced; flushed on `pagehide`) and **validated field by field on load** (old or damaged saves fall back to
 defaults). Theme: `localStorage["mission-odds-theme"]`. Dismissed install panel:
-`localStorage["mission-odds-install-dismissed"]`; installed (for Chromium tabs): `localStorage["mission-odds-installed"]`; the install note shown once: `localStorage["mission-odds-welcomed"]`. After an update's reload, `sessionStorage["mission-odds-updated"]` briefly holds your place. `localStorage["mission-odds-update-log"]` keeps the last 50 update events with times (`uplog`), to read with Safari's Web Inspector when an installed app doesn't update. Keep these key names, or existing users lose their settings.
+`localStorage["mission-odds-install-dismissed"]`; installed (for Chromium tabs): `localStorage["mission-odds-installed"]`; the install note shown once: `localStorage["mission-odds-welcomed"]`. After an update's reload, `sessionStorage["mission-odds-updated"]` briefly holds your place. `localStorage["mission-odds-update-log"]` keeps the last 50 update events with UTC times (`uplog`; a check the server had nothing newer for logs "up to date"), to read with Safari's Web Inspector when an installed app doesn't update. Keep these key names, or existing users lose their settings.
 
 **Targets.** `state.target` is what the user picked; `curTgt` (set at the top of `render()`) is the target in
 effect: null on pre-FTL ships or when the mission has no data for it, so the choice survives switching ships.
@@ -376,7 +376,7 @@ Otherwise, and with reduced motion, it fades.
   about one), two small tags, "Tier N kind" (tinted in the rarity colour of the same rank: tier 1 grey, 2 blue, 3 purple,
   4 orange) and "Quality 5.30" (two decimals; quieter: outlined only, regular weight, slate teal `--tag-q`; owner, Dec 2026, who also dropped stones' "works when set in an artifact"), then
   a table of rarity, effect, slots (artifacts), and chance (fragments and ingredients get
-  one row saying what they're for), and one line: "Chance of at least one per 8★ extended [ship icon] launch", plus the
+  one row saying what they're for), and one line: "Chance of at least one from a single 8★ extended [ship icon] launch", plus the
   target. The marked row is
   the tile's or list row's rarity, or the table's in a single-rarity view.
 - `wireTooltip`: one tooltip for `[data-id]` (items), `[data-tip]` (text: column headers, research labels,
@@ -463,8 +463,8 @@ Otherwise, and with reduced motion, it fades.
   "2×"/"3×" beside the icon on narrow screens) all name the state. `paintDcap()` updates the button at once on click,
   and the tooltip rebuilds when a text tip changes under the pointer, so the tip shown by the click is already the new
   one. In the compact toolbar it shares the Target row (`.tgt-pair`, `display:contents` when wide).
-- **Toolbar edge.** Once stuck to the top (`.controls.stuck`, from a once-a-frame scroll check), the toolbar's bottom
-  border darkens (`--tb-edge`) and it casts a soft shadow (`--tb-shadow`), so it reads as a layer over the tables.
+- **Toolbar edge.** Only once stuck to the top (`.controls.stuck`, from a once-a-frame scroll check) does the toolbar
+  get a bottom edge (`--tb-edge`; transparent before, like the phones' card) and it casts a soft shadow (`--tb-shadow`), so it reads as a layer over the tables.
 - **Toolbar.** One sticky toolbar, sticky only through the tables and simulator (`.stick-span` wraps them; it
   scrolls away before Nerd Stuff and comes back on the way up): row 1 Ship, Length, Target, capacity event toggle,
   Zero-G, FTL, Odds (one line from 1280 px with any target, checked by the smoke test, which reports the room left:
